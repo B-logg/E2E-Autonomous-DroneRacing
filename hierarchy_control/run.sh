@@ -8,6 +8,14 @@
 #   ./run.sh                         the curriculum, 20M steps (demos seeded if ./demos_ctba exists)
 #   ./run.sh --resume [--from-stage N]   continue the newest run
 #   ./run.sh --eval <run dir>        1 and 3 laps, 200 flights each, real-gate airframe check
+#   ./run.sh --finetune-real [<16M snapshot>] [--ft-run <dir>]
+#                                    real-flight fine-tune (2026-12-02, real2/analysis/FINETUNE_PLAN.md):
+#                                    airmode thrust model, smoothness / launch / speed terms, stages
+#                                    A/B/C from the 16M agent, ~9M steps ~44 h, evaluations and the
+#                                    pick of the best snapshot included (scripts/finetune_real.py).
+#                                    Source default: the newest logdir/ctba-*/snapshots/step_000016000000.
+#                                    CTBA_REPLAY_SIZE (default 2.5e6 steps, ~11.5 GB RAM) sizes the replay;
+#                                    the run refuses to start if RAM or disk is short.
 #   STOCHGAN_WEIGHTS=<G.npz> ./run.sh --finetune-stochgan <snapshot or run dir> [--ft-run <dir>]
 #                                    2M steps on StochGAN masks from that agent (scripts/finetune_stochgan.py),
 #                                    then 1/3-lap evaluations on clean (ce) and StochGAN (ceg) masks;
@@ -42,6 +50,8 @@ while [ $# -gt 0 ]; do
     --from-stage) FROM_STAGE="$2"; shift ;;
     --eval) MODE="eval"; EVAL_DIR="$2"; shift ;;
     --finetune-stochgan) MODE="stochgan"; FT_SRC="$2"; shift ;;
+    --finetune-real) MODE="real"
+      if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
     --ft-run) FT_RUN="$2"; shift ;;
     *) EXTRA+=("$1") ;;
   esac
@@ -81,7 +91,7 @@ fi
 export PYTHONPATH="${DV3_DIR}:${HERE}:${SKYDREAMER}${PYTHONPATH:+:${PYTHONPATH}}"
 export XLA_PYTHON_CLIENT_MEM_FRACTION="${XLA_PYTHON_CLIENT_MEM_FRACTION:-0.80}"
 LOG_ARGS=(--logger.outputs jsonl
-          --logger.filter 'score|length|fps|ratio|train/loss/|train/rand/|epstats/log/')
+          --logger.filter 'score|length|fps|ratio|train/loss/|train/rand/|epstats/log/|actsmooth|policy_return_absmean|/ent')
 CORES=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 16)
 ENVS=$(( CORES < 16 ? CORES : 16 ))
 
@@ -155,6 +165,53 @@ if [ "${MODE}" = "stochgan" ]; then
     done
   done
   log "Done: ${RUN}"; exit 0
+fi
+
+# ---- real-flight fine-tune (scripts/finetune_real.py) -----------------------
+if [ "${MODE}" = "real" ]; then
+  quick_setup
+  RUN="${FT_RUN:-${LOGROOT}/ctba-real-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
+  if [ ! -e "${RUN}/ckpt/latest" ]; then
+    if [ -z "${FT_SRC}" ]; then
+      FT_SRC="$(ls -dt "${LOGROOT}"/ctba-${TRACK}-*/snapshots/step_000016000000 2>/dev/null | head -1)"
+      [ -n "${FT_SRC}" ] || die "no 16M snapshot under ${LOGROOT}/ctba-${TRACK}-*/snapshots; pass it: --finetune-real <dir>"
+    fi
+    [ -e "${FT_SRC}" ] || die "no source at ${FT_SRC}"
+  fi
+  REPLAY_SIZE="${CTBA_REPLAY_SIZE:-2500000}"
+  REPLAY_SIZE="$(python3 -c "print(int(float('${REPLAY_SIZE}')))")"
+  # RAM: the replay holds ~4.6 KB per step uncompressed; the trainer, 16 env workers and the
+  # failure-start buffers need ~12 GB more.  Refuse to start above 60% of what is available (FINETUNE_PLAN.md)
+  # (the run that died at 7.62M carried 1.5M demonstration steps on top of its replay).
+  if [ -r /proc/meminfo ]; then
+    AVAIL_GB=$(awk '/MemAvailable/ {printf "%d", $2 / 1048576}' /proc/meminfo)
+    NEED_GB=$(python3 -c "print(int(${REPLAY_SIZE} * 4600 / 2**30 + 12))")
+    echo "RAM: available ${AVAIL_GB} GB, this run needs ~${NEED_GB} GB (replay ${REPLAY_SIZE} steps)"
+    [ "${NEED_GB}" -le $(( AVAIL_GB * 60 / 100 )) ] || \
+      die "not enough RAM: lower CTBA_REPLAY_SIZE (e.g. CTBA_REPLAY_SIZE=$(( (AVAIL_GB * 60 / 100 - 12) * 1024 * 1024 * 1024 / 4600 / 100000 * 100000 )))"
+  fi
+  mkdir -p "${RUN}/replay"
+  # disk: replay chunks ~0.25 KB/step on disk (pruned to the replay size), ~36 snapshots x 126 MB
+  FREE_GB=$(df -Pk "${RUN}" | awk 'NR==2 {printf "%d", $4 / 1048576}')
+  echo "disk: ${FREE_GB} GB free at ${RUN} (this run writes ~6 GB)"
+  [ "${FREE_GB}" -ge 10 ] || die "less than 10 GB free on the disk holding ${RUN}"
+  log "real-flight fine-tune ${FT_SRC:-(resume)} -> ${RUN}"
+  "${PY}" "${SKYDREAMER}/scripts/prune_replay.py" --logdir "${RUN}" --keep-steps "${REPLAY_SIZE}" \
+      --interval 600 >> "${RUN}/prune.log" 2>&1 &
+  PRUNER=$!
+  "${PY}" "${SKYDREAMER}/scripts/milestone_snapshots.py" --logdir "${RUN}" --every "${SNAP_EVERY}" \
+      --interval 300 >> "${RUN}/snapshots.log" 2>&1 &
+  SNAPPER=$!
+  trap 'kill ${PRUNER} ${SNAPPER} 2>/dev/null || true' EXIT
+  SRC_ARGS=()
+  [ -n "${FT_SRC}" ] && SRC_ARGS=(--source "${FT_SRC}")
+  "${PY}" "${HERE}/scripts/finetune_real.py" ${SRC_ARGS[@]+"${SRC_ARGS[@]}"} --logdir "${RUN}" --track "${TRACK}" \
+      --replay-size "${REPLAY_SIZE}" \
+      --jax.prealloc False --run.envs "${ENVS}" ${JAX_ARGS[@]+"${JAX_ARGS[@]}"} "${LOG_ARGS[@]}" \
+      ${EXTRA[@]+"${EXTRA[@]}"} 2>&1 | tee -a "${RUN}/train.log"
+  rc=${PIPESTATUS[0]}
+  log "finished (exit ${rc}): ${RUN}  -- FINAL_REPORT.md, finetune_real.json"
+  exit "${rc}"
 fi
 
 # ---- train / resume -------------------------------------------------------

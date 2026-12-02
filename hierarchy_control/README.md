@@ -138,6 +138,92 @@ STOCHGAN_WEIGHTS=$PWD/stochgan_G.npz ./run.sh --finetune-stochgan logdir/<run>/s
 STOCHGAN_WEIGHTS=... python scripts/evaluate.py --logdir <스냅샷> --stage ceg --laps 3 --episodes 200
 ```
 
+## 실기체 반영 파인튜닝 (scripts/finetune_real.py, 2026-12-02)
+
+2차 실기체 비행(b16M) 분석에서 정한 내용을 모두 학습에 넣은 단계입니다. 근거는 `real2/analysis/FINETUNE_PLAN.md`에 있습니다.
+
+### 실행 (서버)
+
+```
+cd ~/E2E-Autonomous-DroneRacing && git pull
+cd hierarchy_control
+tmux new -s ft
+SKYDREAMER=~/E2E-Autonomous-DroneRacing ./run.sh --finetune-real
+```
+
+- **시작 가중치:** `logdir/ctba-team44up-*/snapshots/step_000016000000` 중 가장 최근 것을 자동으로 찾습니다. 다른 위치면 `./run.sh --finetune-real <스냅샷 경로>`로 줍니다.
+- **멈춘 뒤 이어 하기:** `./run.sh --finetune-real --ft-run logdir/ctba-real-team44up-<날짜>`. 끝난 구간과 평가는 다시 하지 않습니다.
+- **RAM:**
+  - `CTBA_REPLAY_SIZE`(기본 2.5e6 스텝, 약 11.5 GB)로 replay 크기를 정합니다.
+  - 시작 전에 `MemAvailable`을 읽어, 예상 사용량(replay + 12 GB)이 가용 RAM의 60%를 넘으면 시작하지 않고 가능한 크기를 알려 줍니다.
+  - 데모는 넣지 않습니다.
+  - 평가는 학습 프로세스가 끝난 구간 사이에만 돌립니다. GPU를 동시에 쓰지 않습니다.
+- **디스크:** 10 GB 미만이면 시작하지 않습니다.
+  - replay 청크는 pruner가 replay 크기만큼만 남깁니다.
+  - 스냅샷은 하나에 126 MB이고, 약 36개 생깁니다.
+- **결과물:**
+  - `FINAL_REPORT.md`
+  - `finetune_real.json`: 구간, 평가, 메모
+  - `snapshots/best`: 배포할 스냅샷
+  - 학습 지표 `metrics.jsonl`에 `actsmooth_absmean`, `policy_return_absmean`이 남습니다. 앞의 값이 뒤의 값의 20–30%인지 확인합니다.
+
+### 일정 (총 9M 스텝, A5000에서 약 44시간)
+
+| 구간 | 스텝 (누적) | 과제 | 설정 | 확인 |
+|---|---|---|---|---|
+| prefill | 0 → 0.2M | f1 | train_ratio 0. 16M 정책으로 새 물리의 replay를 채움(업데이트 없음) | |
+| A1 | → 1M | f1 | lr 1e-5, actent 1e-4, actsmooth 0.02, batch_length 256 | **f1 1랩이 0%면 중단** |
+| A2 | → 2M | f1 | 같음 | f1 3랩 30% 이상 (경고만) |
+| B | → 7M | f2 | 같은 lr·actent, actsmooth 0.04 | fe 3랩 75% 이상, \|Δa\| ≤ 0.05 (경고만) |
+| C | → 9M | f2 | phase 3: lr 2e-6, actent 3e-5, actsmooth 0.04. 0.25M마다 스냅샷과 fe 3랩 200회 평가 | **두 번 연속 하락하면 중단** |
+| 마무리 | | | B 끝 스냅샷과 C 최고 스냅샷을 fe 3랩 600회로 비교. 승자는 fe 1랩 600회, fs(스트레스) 1·3랩, ce(옛 물리), argmax 잠재 변수 버전으로 추가 평가 | |
+
+- 시작할 때 16M 체크포인트의 `info_dyn` 디코더 헤드를 30열에서 35열로 넓힙니다.
+- 의미가 바뀐 열(`params.CHANGED_COLUMNS`)은 Adam 모멘트까지 0으로 초기화합니다. 나머지는 16M 그대로입니다.
+
+### 과제 (ctba/tasks.py)
+
+| 과제 | 물리 (params.PROFILES) | 보상 추가항 (tasks.Shaping) | 시작 |
+|---|---|---|---|
+| f1 | `ft_a`: airmode 0–0.5, 모터 시정수 17–40 ms, 최대 추력 0.85–1.1 | Δa 0.10, 호버 0.03, 포화 0.02, 이륙 항 | 기존 이륙 범위 |
+| f2 | `full`: airmode 1, 시정수 상승·하강 각각 17–100 ms, 최대 추력 0.7–1.1, J 범위 전체 | Δa 0.25, 호버 0.05, 포화 0.02, 이륙 항 | 이륙 1.5–2.6 m, ±0.3 m, ±10°, 틸트 25–40°, 공중 시작의 10%는 G3, 리셋의 7%는 최근 실패 1 s 전 상태 |
+| fe | `full` | f2와 같음 | f2 이륙 범위와 틸트, 전부 바닥 이륙 (평가용) |
+| fs | `stress`: J 최대, 시정수 100 ms | f2와 같음 | 2.15 m 정면, 틸트 34–36° (2차 비행 조건) |
+
+- 공통 설정:
+  - 속도 상한 3.5 m/s, 초과 감점은 진행 보상의 5배(`W_SPEED_STRICT`)
+  - 판정 창 0.45 m와 기체 외곽 판정은 c4와 같습니다(완화하지 않음).
+- **c1–c4, ce, c4g, ceg는 그대로입니다** (`legacy` 프로필, 추가항 0).
+  - 옛 코드와 비교한 결과 같은 seed에서 최대 차이는 2.4e-6입니다(부동소수점 오차 수준).
+- **보상 추가항 정의:**
+  - Δa: ‖a_t − a_{t−1}‖²
+  - 호버: (스로틀 − 그 에피소드의 호버 스로틀)²
+  - 포화: |a| > 0.9인 초과분의 평균
+  - 이륙 항 (바닥 이륙, G1 실면 통과 전에만):
+    - G1 중심 + 0.2 m 위로 올라간 거리 × 2.0
+    - 상승 속도 2 m/s 초과분 × 0.5
+    - 처음 1 s 동안 (롤² + 요²) × 0.1
+- **선택 사항:** `CTBA_ACT_LPF_HZ=10`이면 정책 출력에 1차 저역통과 필터를 겁니다. 기본은 꺼져 있습니다. 켜서 학습하면 기체(adr_ros 정책 노드)에도 같은 필터를 넣어야 합니다.
+
+### 추력 모델 (ctba/params.py, ctba/plant.py)
+
+- **Betaflight airmode:** 수동 비행 로그 헤더에 `features` 비트 22가 켜져 있습니다.
+  - 롤·피치 각가속도에 필요한 모터별 추력차를 CAD 모터 배치와 관성 J로 구합니다.
+  - mixer.c처럼 스로틀을 [−min, 1−max]로 옮기고, 범위가 1을 넘으면 비율로 줄이고 스로틀은 0.5로 둡니다.
+  - 모터별 추력을 합산합니다(`params.airmode_thrust`).
+- **추력 지연:** 올라갈 때 `thrust_tau`, 내려갈 때 `thrust_tau_dn`로 따로 줍니다.
+- **최대 추력:** 최대 스로틀에서 `thrust_top`배입니다. 1차 비행에서 고착 스로틀 92%일 때 4.3–4.55 g였습니다. `thrust_scale` 범위는 0.9–1.1입니다(호버 적합 기준).
+- **검증 (tests/test_finetune_real.py, tests/test_plant_vs_logs.py):**
+  - 2차 비행 명령 96스텝을 열린 루프로 재생했습니다. 실측 평균 비추력은 1.64 g입니다.
+
+    | 모델 | 평균 비추력 | 0.72 s 고도 |
+    |---|---|---|
+    | 옛 물리 | 0.98 g | 0.79 m |
+    | airmode, 17 ms | 1.44 g | 1.42 m |
+    | airmode, 하강 60 ms | 1.75 g | 1.95 m (실기체는 윗 프레임 약 1.9 m에 충돌) |
+
+  - 수동 비행 펀치·스로틀 끊기 9개 이벤트의 재현 오차는 airmode를 켜도 그대로입니다(중앙값 0.19 g).
+
 ## 실행
 
 skydreamer 저장소 안의 `hierarchy_control/`에서 실행합니다. skydreamer 경로는 상위 폴더가 기본값입니다.

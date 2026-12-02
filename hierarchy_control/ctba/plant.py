@@ -8,7 +8,8 @@ The policy never commands rates or motors.  Per control period (10 ms):
     roll/pitch target --(level loop: LEVEL_GAIN * (target - FC estimate))--+
     yaw-rate target ---------------------------------------------------------+--> rate setpoint
     rate setpoint --(closed loop: 2nd order roll/pitch, 1st order yaw, accel-limited)--> omega
-    throttle --(delay, PT1)--> specific thrust a_T --(climb loss)--> force
+    throttle (+ airmode mixer shift for the roll/pitch acceleration) --(delay, PT1 up/down)-->
+        specific thrust a_T --(climb loss)--> force
 
 integrated at 1 kHz (semi-implicit Euler; the fastest pole is 2 pi 25.6 Hz, so
 omega_n dt <= 0.16).  At the end of the period the FC estimate is updated once,
@@ -108,15 +109,7 @@ def body_specific_force(s: State, p: P.CtbaParams) -> jax.Array:
 
 
 def _substep(s: State, i, cmd, p: P.CtbaParams, d: Disturbance) -> State:
-    # --- thrust: which period's throttle is acting at this substep, after the delay
-    t_back = (i + 1) * P.DT - p.thrust_delay          # time since this period began, delayed
-    idx = jnp.where(t_back >= 0.0, 2, jnp.where(t_back >= -P.CONTROL_DT, 1, 0))
-    u = s.thr_hist[idx]
-    v_bat = P.battery_voltage(p, s.a_t)
-    a_tgt = P.thrust_static(u, v_bat, p.thrust_scale)
-    a_t = s.a_t + P.DT / p.thrust_tau * (a_tgt - s.a_t)
-
-    # --- closed rate loop
+    # --- closed rate loop (first: the airmode mixer below needs this substep's acceleration)
     w, wd = s.omega_b, s.omega_d
     wn = 2 * jnp.pi * jnp.stack([p.fn_roll, p.fn_pitch])
     zeta = jnp.stack([p.zeta_roll, p.zeta_pitch])
@@ -128,6 +121,17 @@ def _substep(s: State, i, cmd, p: P.CtbaParams, d: Disturbance) -> State:
     wd_y = (ref[2] - w[2]) / p.yaw_tau
     wd_new = jnp.clip(jnp.concatenate([wd_rp, wd_y[None]]), -alpha, alpha) + d.eps_m
     w_new = w + P.DT * wd_new
+
+    # --- thrust: which period's throttle is acting at this substep, after the delay; the
+    # airmode mixer adds what the roll/pitch acceleration needs (params.airmode_thrust);
+    # the lag differs rising / falling (thrust_tau / thrust_tau_dn)
+    t_back = (i + 1) * P.DT - p.thrust_delay          # time since this period began, delayed
+    idx = jnp.where(t_back >= 0.0, 2, jnp.where(t_back >= -P.CONTROL_DT, 1, 0))
+    u = s.thr_hist[idx]
+    v_bat = P.battery_voltage(p, s.a_t)
+    a_tgt = P.airmode_thrust(u, wd_new, v_bat, p)
+    tau = jnp.where(a_tgt > s.a_t, p.thrust_tau, p.thrust_tau_dn)
+    a_t = s.a_t + P.DT / tau * (a_tgt - s.a_t)
 
     # --- translation
     s_mid = s._replace(a_t=a_t)

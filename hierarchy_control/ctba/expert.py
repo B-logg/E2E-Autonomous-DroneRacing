@@ -106,7 +106,7 @@ def control(carry: Carry, st, ref: dict, v_nom: float = 2.0, lookahead: float = 
     # thrust along body z the plant must produce, before its climb loss
     a_t_need = T - p.climb_loss * jnp.clip(vb[2], -25.0, 3.0)
     v_bat = P.battery_voltage(p, s.a_t)
-    thr = P.throttle_for(a_t_need, v_bat, p.thrust_scale)
+    thr = P.throttle_for(a_t_need, v_bat, p.thrust_scale, p.thrust_top)
 
     cmd = jnp.stack([thr, roll, pitch, yaw_rate])
     return Carry(idx=i.astype(jnp.int32), z_prev=z_B), command_to_action(cmd)

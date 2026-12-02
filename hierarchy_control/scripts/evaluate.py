@@ -10,6 +10,15 @@ own verdict AND that check, for `--laps` laps.
 
     python scripts/evaluate.py --logdir <run> [--episodes 200] [--laps 1] [--track team44up]
                                [--stage ceg]   (ceg: masks through StochGAN, $STOCHGAN_WEIGHTS)
+                               [--stage fe|fs|f1|f2]  (real-flight fine-tune: its test, stress test,
+                                                       training stages; ctba.tasks)
+                               [--argmax]      (posterior latent = its most likely class instead of
+                                                a sample: the deploy-side option, FINETUNE_PLAN.md)
+
+Besides success it reports how the policy flies (FINETUNE_PLAN.md targets): mean |a_t - a_{t-1}|
+per action, the share of saturated outputs (|a| > 0.9), roll-sign flips per second, and where
+floor launches cross G1's plane relative to its centre.  A machine-readable summary goes to
+<name>_summary.json next to the text report.
 """
 from __future__ import annotations
 
@@ -65,7 +74,7 @@ def rollout(agent, ccfg, episodes, laps, seed, chunk=64):
             steps = np.zeros(b, int)
             vmax = np.zeros(b)
             first = np.ones(b, bool)
-            tp, tq = [], []
+            tp, tq, ta, tl = [], [], [], []
             for t in range(ccfg.base.max_steps):
                 o = {k: (np.asarray(v).astype(np.uint8) if k == "mask" else np.asarray(v).astype(np.float32))
                      for k, v in obs.items() if not k.startswith("log/")}
@@ -75,6 +84,7 @@ def rollout(agent, ccfg, episodes, laps, seed, chunk=64):
                 first[:] = False
                 a = jnp.asarray(np.asarray(act["action"], np.float32))
                 live = alive & ~finished
+                ta.append(np.clip(np.asarray(act["action"], np.float32), -1.0, 1.0)); tl.append(live.copy())
                 st2, obs2, _, term, _ = step_b(st, a)
                 hold = jnp.asarray(~live)
                 sel = lambda x, y: jnp.where(hold.reshape((-1,) + (1,) * (x.ndim - 1)), x, y)  # noqa: E731
@@ -93,14 +103,30 @@ def rollout(agent, ccfg, episodes, laps, seed, chunk=64):
             causes = np.asarray(st.term_cause)
             gates = np.asarray(E.gates_passed(st))
             tp, tq = np.stack(tp, 1), np.stack(tq, 1)
+            ta, tl = np.stack(ta, 1), np.stack(tl, 1)
+            g1_rot = np.array([[np.cos(yaw[0]), np.sin(yaw[0]), 0.0], [-np.sin(yaw[0]), np.cos(yaw[0]), 0.0],
+                               [0.0, 0.0, 1.0]])
             for i in range(b):
+                n_live = int(tl[i].sum())
+                acts = ta[i, :n_live]
+                if n_live > 2:
+                    da = np.abs(np.diff(acts, axis=0)).mean(0)
+                    sat = (np.abs(acts) > 0.9).mean(0)
+                    flips = float((np.diff(np.sign(acts[:, 1])) != 0).sum() / (n_live * P.CONTROL_DT))
+                else:
+                    da, sat, flips = np.zeros(4), np.zeros(4), 0.0
+                loc = (tp[i, :max(n_live, 1)] - pos[0]) @ g1_rot.T     # G1 frame: x normal, y right, z down
+                cross = np.flatnonzero((loc[:-1, 0] < 0.0) & (loc[1:, 0] >= 0.0))
+                g1 = None if not len(cross) else dict(up=float(-loc[cross[0] + 1, 2]), lat=float(loc[cross[0] + 1, 1]))
                 ok_phys, ev = hardware.check_flight(tp[i], tq[i], gates_def, int(steps[i]), P.CONTROL_DT,
                                                     opening=inner_half, points=pts)
                 bad = [e for e in ev if not e[4]]
                 out.append(dict(success=bool(finished[i]) and ok_phys, sim_success=bool(finished[i]),
                                 cause=int(causes[i]), gates=int(gates[i]), duration=float(steps[i] * P.CONTROL_DT),
                                 vmax=float(vmax[i]),
-                                phys_fail=None if not bad else dict(gate=bad[0][1], off=bad[0][3])))
+                                phys_fail=None if not bad else dict(gate=bad[0][1], off=bad[0][3]),
+                                da=[float(x) for x in da], sat=[float(x) for x in sat], roll_flips_per_s=flips,
+                                g1=g1))
             done_total += b
             print(f"  {done_total}/{episodes}", flush=True)
     return out
@@ -114,13 +140,26 @@ def main() -> int:
     ap.add_argument("--laps", type=int, default=1)
     ap.add_argument("--seed", type=int, default=20000)
     ap.add_argument("--tag", default="")
-    ap.add_argument("--stage", default="ce", choices=["ce", "ceg"],
-                    help="ce: rendered masks (the curriculum's test); ceg: the same through StochGAN")
+    ap.add_argument("--stage", default="ce", choices=["ce", "ceg", "fe", "fs", "f1", "f2"],
+                    help="ce: rendered masks (the curriculum's test); ceg: the same through StochGAN; "
+                         "fe / fs: the real-flight fine-tune's test / stress test; f1 / f2: its training stages")
+    ap.add_argument("--argmax", action="store_true",
+                    help="posterior latents at their most likely class (no sampling) while flying")
     args = ap.parse_args()
 
     import jax
     from ctba import tasks
     from ctba.embodied import Ctba
+
+    if args.argmax:
+        from dreamerv3 import rssm as _rssm
+        _orig_dist = _rssm.RSSM._dist
+
+        def _argmax_dist(self, logits):
+            out = _orig_dist(self, logits)
+            out.sample = lambda seed, shape=(): out.pred()
+            return out
+        _rssm.RSSM._dist = _argmax_dist
 
     task = f"{args.stage}_{args.track}"
     env = Ctba(task)
@@ -151,11 +190,32 @@ def main() -> int:
         f"  gates passed mean {np.mean([r['gates'] for r in recs]):.1f}, top speed p50 "
         f"{np.median([r['vmax'] for r in recs]):.1f} m/s",
     ]
+    da = np.array([r["da"] for r in recs]).mean(0)
+    sat = np.array([r["sat"] for r in recs]).mean(0)
+    flips = float(np.mean([r["roll_flips_per_s"] for r in recs]))
+    g1 = np.array([r["g1"]["up"] for r in recs if r["g1"]])
+    g1_line = (f"  G1 crossing height vs centre: mean {g1.mean():+.2f} m, |.| p90 {np.percentile(np.abs(g1), 90):.2f} m, "
+               f"within +-0.15 m {100 * (np.abs(g1) <= 0.15).mean():.0f}%, upper third (> +0.2 m) "
+               f"{100 * (g1 > 0.2).mean():.0f}%  ({len(g1)} crossings)") if len(g1) else "  G1 crossing: none"
+    lines += [
+        f"  mean |a_t - a_t-1| (thr, roll, pitch, yaw): {np.round(da, 3).tolist()}  (target <= 0.05)",
+        f"  saturated |a| > 0.9 share: {np.round(sat, 2).tolist()},  roll sign flips {flips:.1f} /s",
+        g1_line,
+    ]
     text = "\n".join(lines)
     print(text)
-    name = f"evaluation_ctba_{args.laps}lap{'' if args.stage == 'ce' else '_' + args.stage}{args.tag}"
+    name = (f"evaluation_ctba_{args.laps}lap{'' if args.stage == 'ce' else '_' + args.stage}"
+            f"{'_argmax' if args.argmax else ''}{args.tag}")
     (args.logdir / f"{name}.txt").write_text(text + "\n")
     (args.logdir / f"{name}.json").write_text(json.dumps(recs))
+    summary = dict(logdir=str(args.logdir), stage=args.stage, laps=args.laps, episodes=n, seed=args.seed,
+                   argmax=bool(args.argmax), success=float(succ), sim_success=float(sim),
+                   causes=dict(causes), phys=dict(phys), da=da.tolist(), da_mean=float(da.mean()),
+                   sat=sat.tolist(), roll_flips_per_s=flips,
+                   g1_up_mean=float(g1.mean()) if len(g1) else None,
+                   g1_within_015=float((np.abs(g1) <= 0.15).mean()) if len(g1) else None,
+                   vmax_p50=float(np.median([r["vmax"] for r in recs])))
+    (args.logdir / f"{name}_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     return 0
 
 

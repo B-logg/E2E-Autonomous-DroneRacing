@@ -92,6 +92,41 @@ def test_thrust_reproduces_logged_accelerometer():
     assert np.median(rms) < 0.45
 
 
+def test_airmode_plant_still_reproduces_logged_accelerometer():
+    """FINETUNE_PLAN.md check: with the airmode mixer on (nominal inertias) and the logged
+    rate setpoints driving the rate loop, the manual flights' punch / chop events are
+    reproduced no worse than by the plain map (they ask for little roll/pitch)."""
+    import jax
+    import jax.numpy as jnp
+    import common as C
+    import fit_thrust_dyn as F
+    from ctba import params as P, plant
+
+    rms = {0.0: [], 1.0: []}
+    for n in (4, 5, 7):
+        L = C.prep(n); fs = L["fs"]; k = int(round(fs / 100))
+        for a, b in F.events(n, L):
+            thr = L["thr"][a:b:k]; az = L["acc"][a:b:k, 2]; sp = np.radians(L["sp"][a:b:k, :3])
+            V = L["vbat"][a:b:k]; I = L["amp"][a:b:k]
+            d = plant.Disturbance(jnp.zeros(3), jnp.zeros(3))
+            a0 = float(P.thrust_static(thr[0], V[0], 1.0))
+            for g in rms:
+                p = P.nominal()._replace(v_oc=jnp.float32(np.median(V + P.R_INT * I)), air_gain=jnp.float32(g))
+                s = plant.initial(jnp.zeros(3), jnp.array([1.0, 0, 0, 0]), jnp.asarray(sp[0], jnp.float32), a0, thr[0])
+
+                def body(s, x):
+                    s = plant.step_rates(s, x[0], x[1:], p, d)[0]
+                    return s, -s.acc_f[2]
+
+                xs = jnp.asarray(np.c_[thr, sp], jnp.float32)
+                _, sim = jax.lax.scan(body, s, xs)
+                sim = np.asarray(sim)
+                rms[g].append(np.sqrt(np.mean((sim[:-1] - az[1:]) ** 2)))
+    print("thrust replay rms per event, plain / airmode (g):", np.round(rms[0.0], 2), np.round(rms[1.0], 2))
+    assert np.median(rms[1.0]) < 0.45
+    assert np.median(rms[1.0]) <= np.median(rms[0.0]) + 0.02
+
+
 def test_hover_throttle_matches_logs():
     from ctba import params as P
     # LOG3 24.36 V -> 0.281, LOG7 22.37 V -> 0.317 (loaded voltages at hover)

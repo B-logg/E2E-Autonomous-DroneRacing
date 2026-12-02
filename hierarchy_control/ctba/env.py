@@ -75,6 +75,11 @@ class EnvState(NamedTuple):
     airborne: jax.Array
     alt_ok: jax.Array
     approached: jax.Array
+    # --- real-flight fine-tune (ctba.tasks.Shaping); unused (zero weights) in the curriculum's stages
+    prev_action: jax.Array   # (4,) the policy's previous action in [-1, 1]
+    act_f: jax.Array         # (4,) filtered action (only with ccfg.act_lpf_hz > 0)
+    from_floor: jax.Array    # bool, this episode started on the floor (launch terms apply)
+    shaping_pen: jax.Array   # last step's shaping penalty (diagnostics)
 
 
 CMD_SCALE = (P.ANGLE_LIMIT, P.ANGLE_LIMIT, P.YAW_RATE_MAX)
@@ -107,7 +112,7 @@ def reset(key: jax.Array, ccfg: CtbaConfig):
 
     d_g = _mix(cfg.d_g[0], cfg.d_g[1], use_train)
     t_g = jnp.asarray(cfg.t_g if cfg.t_g is not None else SD_TRAIN.t_g, jnp.float32)
-    params = P.sample(k[1])
+    params = P.sample(k[1], ccfg.profile)
     c_e = CAM.sample_extrinsics(k[2], ccfg.camera)
     acc_bias = jax.random.uniform(k[3], (3,), minval=-P.ACC_BIAS, maxval=P.ACC_BIAS)
     act_delay = jax.random.randint(k[4], (), P.ACTION_DELAY[0], P.ACTION_DELAY[1] + 1)
@@ -118,7 +123,12 @@ def reset(key: jax.Array, ccfg: CtbaConfig):
     cam_phase = jax.random.uniform(kc[1], maxval=cam_period)
 
     n = cfg.track.n_gates
-    start_gate = jnp.where(use_train, jax.random.randint(k[6], (), 0, n), 0)
+    start_gate = jax.random.randint(k[6], (), 0, n)      # the curriculum's draw, unchanged
+    if ccfg.g3_frac > 0.0:      # fine-tune: more of the mid-air starts on G3's approach (split-S)
+        from .tasks import G3_INDEX
+        force = jax.random.uniform(jax.random.fold_in(k[6], 3)) < ccfg.g3_frac
+        start_gate = jnp.where(force, G3_INDEX % n, start_gate)
+    start_gate = jnp.where(use_train, start_gate, 0)
     gate_pos = cfg.track.pos[start_gate]
     gate_yaw = cfg.track.yaw[start_gate]
     R_wg = trk.gate_rotation(gate_yaw).T
@@ -162,7 +172,7 @@ def reset(key: jax.Array, ccfg: CtbaConfig):
         a_t = jnp.where(launch, 0.0, a_t)
 
     v_bat = P.battery_voltage(params, a_t)
-    thr0 = P.throttle_for(a_t, v_bat, params.thrust_scale)
+    thr0 = P.throttle_for(a_t, v_bat, params.thrust_scale, params.thrust_top)
     # FC estimate: settled on the floor (the IMU frame's attitude), or off by up to
     # EST_INIT_ERR in a mid-air start
     est_err = jax.random.uniform(k[14], (2,), minval=-P.EST_INIT_ERR, maxval=P.EST_INIT_ERR)
@@ -192,6 +202,8 @@ def reset(key: jax.Array, ccfg: CtbaConfig):
         mask_buf=jnp.zeros((P.IMAGE_DELAY_MAX + 1, cfg.image_size, cfg.image_size)),
         term_cause=jnp.array(0, jnp.int32), grounded=launch, airborne=~launch,
         alt_ok=jnp.array(False), approached=jnp.array(False),
+        prev_action=command_to_action(cmd0), act_f=command_to_action(cmd0), from_floor=launch,
+        shaping_pen=jnp.array(0.0, jnp.float32),
     )
     mask = CAM.render_augmented(state, cfg, ccfg.camera, ccfg.stochgan)
     state = state._replace(mask_buf=jnp.broadcast_to(mask, state.mask_buf.shape))
@@ -245,6 +257,8 @@ def observe(state: EnvState, ccfg: CtbaConfig) -> dict:
         "log/rate_l1": jnp.sum(jnp.abs(state.s.omega_b)).astype(jnp.float32),
         "log/speed": jnp.linalg.norm(state.s.v).astype(jnp.float32),
         "log/att_err_deg": (jnp.max(jnp.abs(att_err)) * 180.0 / jnp.pi).astype(jnp.float32),
+        "log/shaping": state.shaping_pen.astype(jnp.float32),
+        "log/air_gain": state.params.air_gain.astype(jnp.float32),
     }
 
 
@@ -256,13 +270,20 @@ OBS_DIMS = {
     "info_meas_rates": 3, "info_meas_acc": 3, "info_meas_att": 2,
     "info_flight_plan": trk.FLIGHT_PLAN_DIM,
 }
-LOG_KEYS = ("diverged", "hit_gate", "hit_ground", "rate_l1", "speed", "att_err_deg")
+LOG_KEYS = ("diverged", "hit_gate", "hit_ground", "rate_l1", "speed", "att_err_deg", "shaping", "air_gain")
 
 
 def step(state: EnvState, action: jax.Array, ccfg: CtbaConfig):
     cfg = ccfg.base
     key, *k = jax.random.split(state.key, 8)
-    cmd = action_to_command(action)
+    action = jnp.clip(action, -1.0, 1.0)
+    act_f = state.act_f
+    if ccfg.act_lpf_hz > 0.0:   # optional output filter (must be mirrored on the drone)
+        lpf = 1.0 - jnp.exp(-2.0 * jnp.pi * ccfg.act_lpf_hz * P.CONTROL_DT)
+        act_f = state.act_f + lpf * (action - state.act_f)
+        cmd = action_to_command(act_f)
+    else:
+        cmd = action_to_command(action)
 
     # --- action delay: buf holds the last ACTION_DELAY_MAX commands, oldest first
     buf = state.action_buf
@@ -331,6 +352,27 @@ def step(state: EnvState, action: jax.Array, ccfg: CtbaConfig):
         lowest = trk.lowest_point(s_next.p, euler, cfg.floor[0])
         alt_ok = alt_ok | (lowest >= cfg.alt_margin)
         r_pen = r_pen + jnp.where(alt_ok, trk.altitude_penalty(lowest, cfg.alt_margin, cfg.w_alt), 0.0)
+    # --- real-flight fine-tune shaping (ctba.tasks.Shaping; all zero in the curriculum's stages)
+    sh = ccfg.shaping
+    shaping = jnp.array(0.0, jnp.float32)
+    if sh.w_da:
+        shaping = shaping + sh.w_da * jnp.sum(jnp.square(action - state.prev_action))
+    if sh.w_hover:
+        shaping = shaping + sh.w_hover * jnp.square(0.5 * (action[0] + 1.0) - P.hover_throttle(state.params))
+    if sh.w_sat:
+        from .tasks import SAT_LEVEL
+        shaping = shaping + sh.w_sat * jnp.mean(jnp.clip((jnp.abs(action) - SAT_LEVEL) / (1.0 - SAT_LEVEL), 0.0, 1.0))
+    if sh.w_lalt or sh.w_lvz or sh.w_lry:
+        from .tasks import LAUNCH_ALT_MARGIN, LAUNCH_VZ, LAUNCH_RY_STEPS
+        # from the floor and not yet through G1's real plane (pre plane = 0, real = 1)
+        before_g1 = state.from_floor & ((state.plane - state.plane0) <= 1)
+        g1_up = -cfg.track.pos[0, 2]
+        over = jnp.maximum(-s_next.p[2] - (g1_up + LAUNCH_ALT_MARGIN), 0.0)
+        climb = jnp.maximum(-s_next.v[2] - LAUNCH_VZ, 0.0)
+        early = state.from_floor & (state.step_count < LAUNCH_RY_STEPS)
+        shaping = shaping + jnp.where(before_g1, sh.w_lalt * over + sh.w_lvz * climb, 0.0)
+        shaping = shaping + jnp.where(early, sh.w_lry * (action[1] ** 2 + action[3] ** 2), 0.0)
+    r_pen = r_pen + shaping
     reward = trk.W_PROG * r_prog - r_pen + trk.W_GATE * r_gate
 
     hit_ground = trk.floor_collision(s_next.p, euler, *cfg.floor)
@@ -360,7 +402,8 @@ def step(state: EnvState, action: jax.Array, ccfg: CtbaConfig):
         erode=augment.resample_erosion(kn[2], state.erode, cfg.erosion_prob),
         plane=plane, armed=armed, fp_index=fp_index, fp_done=fp_done, prev_dist=prev_dist,
         step_count=state.step_count + 1, done=terminal, action_buf=action_buf,
-        term_cause=term_cause, grounded=grounded, airborne=airborne, alt_ok=alt_ok)
+        term_cause=term_cause, grounded=grounded, airborne=airborne, alt_ok=alt_ok,
+        prev_action=action, act_f=act_f, shaping_pen=jnp.asarray(shaping, jnp.float32))
 
     # a new camera frame only every cam_period steps; otherwise the last one again
     phase = state.cam_phase + 1.0
@@ -370,6 +413,19 @@ def step(state: EnvState, action: jax.Array, ccfg: CtbaConfig):
     new = new._replace(mask_buf=jnp.concatenate([new.mask_buf[1:], mask[None]], 0), cam_phase=phase)
     truncated = new.step_count >= cfg.max_steps
     return new, observe(new, ccfg), reward, terminal, truncated
+
+
+def restart(state: EnvState, key: jax.Array, ccfg: CtbaConfig):
+    """A new episode that begins at a stored mid-flight state (ctba.embodied's recent-failure
+    starts): same plant, parameters and pose; fresh randomness, counters and gate tally;
+    the launch terms off (it is not a floor launch)."""
+    cfg = ccfg.base
+    state = state._replace(
+        key=key, step_count=jnp.array(0, jnp.int32), done=jnp.array(False),
+        term_cause=jnp.array(0, jnp.int32), plane0=state.plane, from_floor=jnp.array(False),
+        prev_dist=SE._progress_distance(cfg, state.s.p, state.plane, state.t_g),
+        shaping_pen=jnp.array(0.0, jnp.float32))
+    return state, observe(state, ccfg)
 
 
 def gates_passed(state: EnvState) -> jax.Array:
