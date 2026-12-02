@@ -25,7 +25,9 @@ The real-flight fine-tune (2026-12-02, scripts/finetune_real.py, real2/analysis/
       wider launch box and camera tilt, G3 and recent-failure starts.
   fe  what the fine-tune is scored on: f2's plant, launch box and camera, from the floor.
   fs  stress test: the 2nd real flight's conditions at their worst (profile stress,
-      launch 2.15 m straight before G1, camera tilt ~35 deg).
+      launch 2.15 m straight before G1, camera tilt ~35 deg, delays in the upper half).
+  Every f* stage draws the action delay from 1-3 and the image delay from 4-8 control steps
+  (params.ACTION_DELAY_FT / IMAGE_DELAY_FT; the curriculum: 1-2 and 4-7).
 All stages before f1 keep the curriculum's plant (profile legacy) and no new terms.
 """
 from __future__ import annotations
@@ -93,12 +95,16 @@ LAUNCH_STRESS = (2.15, 2.15, 0.0, 0.0)      # 2nd real flight's fitted start (bo
 TILT_STRESS = (34.0, 36.0)                  # its fitted tilt 34.9 deg
 
 _LAUNCH_TERMS = dict(w_lalt=2.0, w_lvz=0.5, w_lry=0.1)
-_FT = dict(v_cap=V_CAP_FT, d_g=(0.45, 0.45), floor_penalty=True, alt_margin=True, swept=True, strict_speed=True)
+_FT = dict(v_cap=V_CAP_FT, d_g=(0.45, 0.45), floor_penalty=True, alt_margin=True, swept=True, strict_speed=True,
+           act_delay=P.ACTION_DELAY_FT, img_delay=P.IMAGE_DELAY_FT)
+# stress: the 2nd flight's decoded delays sat at the old maxima -> the upper half of the widened ranges
+DELAY_STRESS = ((2, 3), (6, 8))
 STAGES["f1"] = dict(_FT, profile="ft_a", shaping=Shaping(w_da=0.10, w_hover=0.03, w_sat=0.02, **_LAUNCH_TERMS))
 STAGES["f2"] = dict(_FT, profile="full", shaping=Shaping(w_da=0.25, w_hover=0.05, w_sat=0.02, **_LAUNCH_TERMS),
                     launch=LAUNCH_FT, tilt=TILT_FT, g3_frac=0.10, fail_frac=0.07)
 STAGES["fe"] = dict(_FT, profile="full", shaping=STAGES["f2"]["shaping"], launch=LAUNCH_FT, tilt=TILT_FT)
-STAGES["fs"] = dict(_FT, profile="stress", shaping=STAGES["f2"]["shaping"], launch=LAUNCH_STRESS, tilt=TILT_STRESS)
+STAGES["fs"] = dict(_FT, profile="stress", shaping=STAGES["f2"]["shaping"], launch=LAUNCH_STRESS, tilt=TILT_STRESS,
+                    act_delay=DELAY_STRESS[0], img_delay=DELAY_STRESS[1])
 G3_INDEX = 2                # team44up: G1, G2, G3 (split-S bottom), G4
 
 # Per-step reward weights in skydreamer.track are per 90 Hz step; ours are 100 Hz.
@@ -117,6 +123,8 @@ class CtbaConfig(NamedTuple):
     fail_frac: float = 0.0      # share of resets restored from a recent failure (ctba.embodied)
     act_lpf_hz: float = 0.0     # optional first-order filter on the policy output (0 = off; the
                                 # same filter must then run on the drone, adr_ros policy node)
+    act_delay: tuple = P.ACTION_DELAY   # (lo, hi) control steps, drawn per episode
+    img_delay: tuple = P.IMAGE_DELAY
 
 
 def split(task: str) -> tuple[str, str]:
@@ -169,4 +177,6 @@ def make_config(task: str, image_size: int = 64, max_steps: int = 2000, camera: 
                       profile=st.get("profile", "legacy"), shaping=st.get("shaping", Shaping()),
                       g3_frac=float(st.get("g3_frac", 0.0)), fail_frac=float(st.get("fail_frac", 0.0)),
                       # opt-in output filter, fine-tune stages only (the curriculum's stages never had one)
-                      act_lpf_hz=float(os.environ.get("CTBA_ACT_LPF_HZ", 0.0)) if "profile" in st else 0.0)
+                      act_lpf_hz=float(os.environ.get("CTBA_ACT_LPF_HZ", 0.0)) if "profile" in st else 0.0,
+                      act_delay=tuple(st.get("act_delay", P.ACTION_DELAY)),
+                      img_delay=tuple(st.get("img_delay", P.IMAGE_DELAY)))

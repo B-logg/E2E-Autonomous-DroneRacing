@@ -115,8 +115,8 @@ def reset(key: jax.Array, ccfg: CtbaConfig):
     params = P.sample(k[1], ccfg.profile)
     c_e = CAM.sample_extrinsics(k[2], ccfg.camera)
     acc_bias = jax.random.uniform(k[3], (3,), minval=-P.ACC_BIAS, maxval=P.ACC_BIAS)
-    act_delay = jax.random.randint(k[4], (), P.ACTION_DELAY[0], P.ACTION_DELAY[1] + 1)
-    img_delay = jax.random.randint(k[5], (), P.IMAGE_DELAY[0], P.IMAGE_DELAY[1] + 1)
+    act_delay = jax.random.randint(k[4], (), ccfg.act_delay[0], ccfg.act_delay[1] + 1)
+    img_delay = jax.random.randint(k[5], (), ccfg.img_delay[0], ccfg.img_delay[1] + 1)
     kc = jax.random.split(k[15])
     fps = jax.random.uniform(kc[0], minval=ccfg.camera.fps[0], maxval=ccfg.camera.fps[1])
     cam_period = P.CONTROL_FREQ / fps
@@ -223,8 +223,9 @@ def observe(state: EnvState, ccfg: CtbaConfig) -> dict:
     fps = P.CONTROL_FREQ / state.cam_period
     delays = jnp.stack([
         (fps - ccfg.camera.fps[0]) / max(ccfg.camera.fps[1] - ccfg.camera.fps[0], 1e-6),
-        (state.act_delay - P.ACTION_DELAY[0]) / max(P.ACTION_DELAY[1] - P.ACTION_DELAY[0], 1),
-        (state.img_delay - P.IMAGE_DELAY[0]) / max(P.IMAGE_DELAY[1] - P.IMAGE_DELAY[0], 1),
+        # normalized over the stage's own ranges (the curriculum's: exactly as before)
+        (state.act_delay - ccfg.act_delay[0]) / max(ccfg.act_delay[1] - ccfg.act_delay[0], 1),
+        (state.img_delay - ccfg.img_delay[0]) / max(ccfg.img_delay[1] - ccfg.img_delay[0], 1),
     ]).astype(jnp.float32) * 2.0 - 1.0
     return {
         # --- observation: what the policy has on the drone

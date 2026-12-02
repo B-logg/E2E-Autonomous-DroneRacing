@@ -30,8 +30,9 @@ phase 3 longer than ~2M lost ground (16M -> 20M: 79.5% -> 61.5%).  9M steps at t
 
 Weights: the 16M checkpoint is copied with its `info_dyn` decoder head widened from 30 to
 35 columns (ctba.params appended thrust_tau_dn, thrust_top, j_roll, j_pitch, air_gain) and
-the columns whose meaning changed (ctba.params.CHANGED_COLUMNS) zeroed, Adam moments
-included; everything else is the 16M agent as trained.
+the columns whose meaning changed (ctba.params.CHANGED_COLUMNS) zeroed, and the action- and
+image-delay columns of `info_delay` zeroed (their ranges widen to 1-3 / 4-8 steps), Adam
+moments included; everything else is the 16M agent as trained.
 
 Checks marked [check] only warn (the run continues; the numbers are in finetune_real.json
 and the report); [gate] stops unless --ignore-gates.
@@ -115,6 +116,28 @@ def widen_info_dyn(params: dict, n_new: int, reset_cols: list[int]) -> tuple[dic
     return out, touched
 
 
+def reset_columns(params: dict, head: str, cols: list[int]) -> tuple[dict, list[str]]:
+    """Zero output columns `cols` of every `.../<head>/pred/{kernel,bias}` array (weights and
+    optimizer moments): their target changed meaning, the rest of the head is kept."""
+    out, touched = dict(params), []
+    for k, v in params.items():
+        if f"{head}/pred" not in k:
+            continue
+        b = np.asarray(v).copy()
+        b[..., cols] = 0.0
+        out[k] = b
+        touched.append(f"{k}: columns {cols} zeroed")
+    if not touched:
+        raise SystemExit(f"no {head}/pred arrays in the checkpoint")
+    return out, touched
+
+
+# info_delay = (camera rate, action delay, image delay), each normalized over its stage's range;
+# the fine-tune widens the last two (params.ACTION_DELAY_FT / IMAGE_DELAY_FT), so they mean
+# something else now.
+DELAY_COLUMNS_CHANGED = [1, 2]
+
+
 def prepare_weights(source: pathlib.Path, dest_root: pathlib.Path) -> pathlib.Path:
     from ctba import params as P
     src = checkpoint_folder(source)
@@ -124,12 +147,15 @@ def prepare_weights(source: pathlib.Path, dest_root: pathlib.Path) -> pathlib.Pa
     data = pickle.loads((src / "agent.pkl").read_bytes())
     reset = [P.PARAM_NAMES.index(n) for n in P.CHANGED_COLUMNS]
     data["params"], touched = widen_info_dyn(data["params"], len(P.PARAM_NAMES), reset)
+    data["params"], touched_d = reset_columns(data["params"], "info_delay", DELAY_COLUMNS_CHANGED)
+    touched += touched_d
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "agent.pkl").write_bytes(pickle.dumps(data))
     (dest / "done").write_bytes(b"")
     (dest_root / "widened.txt").write_text(
         f"source {src}\ninfo_dyn columns -> {len(P.PARAM_NAMES)}, zeroed {reset} "
-        f"({', '.join(P.CHANGED_COLUMNS)})\n" + "\n".join(touched) + "\n")
+        f"({', '.join(P.CHANGED_COLUMNS)}); info_delay columns {DELAY_COLUMNS_CHANGED} zeroed "
+        f"(action / image delay ranges widened)\n" + "\n".join(touched) + "\n")
     print("\n".join(touched))
     return dest
 

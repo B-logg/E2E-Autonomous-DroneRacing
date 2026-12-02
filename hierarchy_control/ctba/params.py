@@ -134,8 +134,16 @@ IMAGE_DELAY = (4, 7)           # scene instant -> mask the policy uses [MEAS]
 
 # Camera (field, tilt, frame rate): ctba.camera.  A new mask arrives at the camera / GateNet
 # frame rate, not every 10 ms control step; between frames the policy sees the last one again.
-ACTION_DELAY_MAX = ACTION_DELAY[1]
-IMAGE_DELAY_MAX = IMAGE_DELAY[1]
+# Real-flight fine-tune (2026-12-02): on the 2nd real flight's data the world model decoded both
+# delays at the top of these ranges (+1.01 action, +0.97 image), and the 12/01 bench saw ~20 ms
+# (2 steps) from the Jetson to the FC's RC readback before the FC acts on it.  The fine-tune
+# stages (ctba.tasks f*) widen both by one step; the curriculum's stages keep the ranges above.
+ACTION_DELAY_FT = (1, 3)
+IMAGE_DELAY_FT = (4, 8)
+# buffer sizes cover every stage; the delay is counted from the newest entry, so a longer
+# buffer changes nothing for a stage whose delays stay inside the old ranges
+ACTION_DELAY_MAX = max(ACTION_DELAY[1], ACTION_DELAY_FT[1])
+IMAGE_DELAY_MAX = max(IMAGE_DELAY[1], IMAGE_DELAY_FT[1])
 
 
 class CtbaParams(NamedTuple):

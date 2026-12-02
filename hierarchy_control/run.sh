@@ -14,7 +14,7 @@
 #                                    A/B/C from the 16M agent, ~9M steps ~44 h, evaluations and the
 #                                    pick of the best snapshot included (scripts/finetune_real.py).
 #                                    Source default: the newest logdir/ctba-*/snapshots/step_000016000000.
-#                                    CTBA_REPLAY_SIZE (default 2.5e6 steps, ~11.5 GB RAM) sizes the replay;
+#                                    CTBA_REPLAY_SIZE (default 2.5e6 steps, ~27 GB RAM, ~38 GB with the trainer) sizes the replay;
 #                                    the run refuses to start if RAM or disk is short.
 #   STOCHGAN_WEIGHTS=<G.npz> ./run.sh --finetune-stochgan <snapshot or run dir> [--ft-run <dir>]
 #                                    2M steps on StochGAN masks from that agent (scripts/finetune_stochgan.py),
@@ -180,21 +180,24 @@ if [ "${MODE}" = "real" ]; then
   fi
   REPLAY_SIZE="${CTBA_REPLAY_SIZE:-2500000}"
   REPLAY_SIZE="$(python3 -c "print(int(float('${REPLAY_SIZE}')))")"
-  # RAM: the replay holds ~4.6 KB per step uncompressed; the trainer, 16 env workers and the
+  # RAM: the replay holds 11.3 KB per step uncompressed (measured 2026-12-02: each step also keeps
+  # the policy latent, dyn/deter 8 KB + dyn/stoch 2 KB); the trainer, 16 env workers and the
   # failure-start buffers need ~12 GB more.  Refuse to start above 60% of what is available (FINETUNE_PLAN.md)
   # (the run that died at 7.62M carried 1.5M demonstration steps on top of its replay).
   if [ -r /proc/meminfo ]; then
     AVAIL_GB=$(awk '/MemAvailable/ {printf "%d", $2 / 1048576}' /proc/meminfo)
-    NEED_GB=$(python3 -c "print(int(${REPLAY_SIZE} * 4600 / 2**30 + 12))")
+    NEED_GB=$(python3 -c "print(int(${REPLAY_SIZE} * 11500 / 2**30 + 12))")
     echo "RAM: available ${AVAIL_GB} GB, this run needs ~${NEED_GB} GB (replay ${REPLAY_SIZE} steps)"
     [ "${NEED_GB}" -le $(( AVAIL_GB * 60 / 100 )) ] || \
-      die "not enough RAM: lower CTBA_REPLAY_SIZE (e.g. CTBA_REPLAY_SIZE=$(( (AVAIL_GB * 60 / 100 - 12) * 1024 * 1024 * 1024 / 4600 / 100000 * 100000 )))"
+      die "not enough RAM: lower CTBA_REPLAY_SIZE (e.g. CTBA_REPLAY_SIZE=$(( (AVAIL_GB * 60 / 100 - 12) * 1024 * 1024 * 1024 / 11500 / 100000 * 100000 )))"
   fi
   mkdir -p "${RUN}/replay"
-  # disk: replay chunks ~0.25 KB/step on disk (pruned to the replay size), ~36 snapshots x 126 MB
+  # disk (measured): replay chunks 4.0 KB/step compressed, pruned to the replay size (2.5M -> ~10 GB),
+  # ~22 snapshots x 120 MB, checkpoints / logs / evaluations ~0.5 GB
+  NEED_DISK=$(python3 -c "print(int(${REPLAY_SIZE} * 4100 / 2**30 + 3.5 + 1))")
   FREE_GB=$(df -Pk "${RUN}" | awk 'NR==2 {printf "%d", $4 / 1048576}')
-  echo "disk: ${FREE_GB} GB free at ${RUN} (this run writes ~6 GB)"
-  [ "${FREE_GB}" -ge 10 ] || die "less than 10 GB free on the disk holding ${RUN}"
+  echo "disk: ${FREE_GB} GB free at ${RUN} (this run writes ~$(( NEED_DISK - 1 )) GB)"
+  [ "${FREE_GB}" -ge "${NEED_DISK}" ] || die "less than ${NEED_DISK} GB free on the disk holding ${RUN}"
   log "real-flight fine-tune ${FT_SRC:-(resume)} -> ${RUN}"
   "${PY}" "${SKYDREAMER}/scripts/prune_replay.py" --logdir "${RUN}" --keep-steps "${REPLAY_SIZE}" \
       --interval 600 >> "${RUN}/prune.log" 2>&1 &

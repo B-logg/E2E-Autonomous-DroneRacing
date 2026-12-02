@@ -270,3 +270,79 @@ def test_second_real_flight_is_reproduced():
     assert 1.35 < az1[15:e1].mean() < real + 0.1
     assert az2[15:e2].mean() > 1.55                        # within the training ranges: the real level
     assert alt2[min(61, len(alt2) - 1)] > 1.6              # and the drone climbs to the top bar (~1.9 m)
+
+
+# ------------------------------------------------------------------ delays (widened for the fine-tune)
+def test_delay_ranges_per_stage():
+    for st in ("c1", "c4", "ce"):
+        c = tasks.make_config(f"{st}_team44up")
+        assert c.act_delay == P.ACTION_DELAY == (1, 2) and c.img_delay == P.IMAGE_DELAY == (4, 7)
+    for st in ("f1", "f2", "fe"):
+        c = tasks.make_config(f"{st}_team44up")
+        assert c.act_delay == P.ACTION_DELAY_FT == (1, 3) and c.img_delay == P.IMAGE_DELAY_FT == (4, 8)
+    c = tasks.make_config("fs_team44up")
+    assert c.act_delay == (2, 3) and c.img_delay == (6, 8)
+    assert P.ACTION_DELAY_MAX == 3 and P.IMAGE_DELAY_MAX == 8
+    for st, a_set, i_set in (("f2", {1, 2, 3}, {4, 5, 6, 7, 8}), ("c4", {1, 2}, {4, 5, 6, 7})):
+        c = tasks.make_config(f"{st}_team44up")
+        reset_b = jax.jit(jax.vmap(lambda k: E.reset(k, c)))
+        s, _ = reset_b(jax.random.split(jax.random.key(1), 300))
+        assert set(np.asarray(s.act_delay).tolist()) == a_set, st
+        assert set(np.asarray(s.img_delay).tolist()) == i_set, st
+
+
+def test_action_delay_of_three_steps_is_three_steps():
+    c = tasks.make_config("f2_team44up")
+    c = c._replace(base=c.base._replace(train_fraction=1.0))
+    for d in (1, 2, 3):
+        st, _ = E.reset(jax.random.key(4), c)
+        st = st._replace(act_delay=jnp.array(d, jnp.int32))
+        low, high = jnp.array([-1.0, 0, 0, 0]), jnp.array([1.0, 0, 0, 0])
+        for _ in range(4):
+            st, *_ = E.step(st, low, c)
+        seen = []
+        for _ in range(5):
+            st, *_ = E.step(st, high, c)
+            seen.append(float(st.s.thr_hist[-1]))     # the throttle the plant ran this period
+        # commanded in period 0 of `seen`, run by the plant d periods later (as the curriculum's 1-2)
+        assert seen.index(1.0) == d, (d, seen)
+
+
+def test_image_delay_reads_the_right_frame_and_normalizes():
+    c = tasks.make_config("f2_team44up")
+    st, _ = E.reset(jax.random.key(6), c)
+    marks = jnp.stack([jnp.full((64, 64), float(i % 2)) for i in range(P.IMAGE_DELAY_MAX + 1)])
+    for d in (4, 8):
+        s2 = st._replace(img_delay=jnp.array(d, jnp.int32), mask_buf=marks)
+        o = E.observe(s2, c)
+        got = np.asarray(SE_unpack(o["mask"]))
+        want = float((P.IMAGE_DELAY_MAX - d) % 2)
+        assert np.all(got == want), d
+    for a, i, want in ((1, 4, (-1.0, -1.0)), (3, 8, (1.0, 1.0)), (2, 6, (0.0, 0.0))):
+        o = E.observe(st._replace(act_delay=jnp.array(a, jnp.int32), img_delay=jnp.array(i, jnp.int32)), c)
+        np.testing.assert_allclose(np.asarray(o["info_delay"])[1:], want, atol=1e-6)
+    # the curriculum's normalization is unchanged: act 2 -> +1, img 7 -> +1
+    c4 = tasks.make_config("c4_team44up")
+    o = E.observe(st._replace(act_delay=jnp.array(2, jnp.int32), img_delay=jnp.array(7, jnp.int32)), c4)
+    np.testing.assert_allclose(np.asarray(o["info_delay"])[1:], (1.0, 1.0), atol=1e-6)
+
+
+def SE_unpack(m):
+    from skydreamer import env as SE
+    return SE.unpack_mask(jnp.asarray(m)) if E.PACK_MASK else jnp.asarray(m)[..., 0] / 255.0
+
+
+def test_reset_columns_zeroes_only_the_delay_columns():
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+    from finetune_real import reset_columns, DELAY_COLUMNS_CHANGED
+    rng = np.random.default_rng(1)
+    params = {"dec/vec/info_delay/pred/kernel": rng.normal(size=(8, 3)).astype(np.float32),
+              "dec/vec/info_delay/pred/bias": rng.normal(size=(3,)).astype(np.float32),
+              "opt/state/2/1/dec/vec/info_delay/pred/kernel": rng.normal(size=(8, 3)).astype(np.float32),
+              "dec/vec/info_p_g/pred/kernel": rng.normal(size=(8, 3)).astype(np.float32)}
+    out, touched = reset_columns(params, "info_delay", DELAY_COLUMNS_CHANGED)
+    assert DELAY_COLUMNS_CHANGED == [1, 2] and len(touched) == 3
+    k = out["dec/vec/info_delay/pred/kernel"]
+    assert np.all(k[:, 1:] == 0)
+    np.testing.assert_array_equal(k[:, 0], params["dec/vec/info_delay/pred/kernel"][:, 0])
+    np.testing.assert_array_equal(out["dec/vec/info_p_g/pred/kernel"], params["dec/vec/info_p_g/pred/kernel"])

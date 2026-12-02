@@ -153,14 +153,16 @@ SKYDREAMER=~/E2E-Autonomous-DroneRacing ./run.sh --finetune-real
 
 - **시작 가중치:** `logdir/ctba-team44up-*/snapshots/step_000016000000` 중 가장 최근 것을 자동으로 찾습니다. 다른 위치면 `./run.sh --finetune-real <스냅샷 경로>`로 줍니다.
 - **멈춘 뒤 이어 하기:** `./run.sh --finetune-real --ft-run logdir/ctba-real-team44up-<날짜>`. 끝난 구간과 평가는 다시 하지 않습니다.
-- **RAM:**
-  - `CTBA_REPLAY_SIZE`(기본 2.5e6 스텝, 약 11.5 GB)로 replay 크기를 정합니다.
-  - 시작 전에 `MemAvailable`을 읽어, 예상 사용량(replay + 12 GB)이 가용 RAM의 60%를 넘으면 시작하지 않고 가능한 크기를 알려 줍니다.
+- **RAM (실측):**
+  - replay는 스텝당 11.3 KB를 RAM에 둡니다. 정책의 잠재 상태(`dyn/deter` 8 KB + `dyn/stoch` 2 KB)를 매 스텝 함께 저장하기 때문입니다.
+  - `CTBA_REPLAY_SIZE`(기본 2.5e6 스텝)면 약 27 GB이고, 학습 프로세스와 env를 합치면 약 38 GB입니다. 16M 학습은 replay 4M으로 약 45 GB를 썼습니다.
+  - 시작 전에 `MemAvailable`을 읽어, 예상 사용량(replay + 12 GB)이 가용 RAM의 60%를 넘으면 시작하지 않고 가능한 크기를 알려 줍니다. 2.5M 기준으로 가용 RAM이 64 GB 이상이어야 합니다.
   - 데모는 넣지 않습니다.
   - 평가는 학습 프로세스가 끝난 구간 사이에만 돌립니다. GPU를 동시에 쓰지 않습니다.
-- **디스크:** 10 GB 미만이면 시작하지 않습니다.
-  - replay 청크는 pruner가 replay 크기만큼만 남깁니다.
-  - 스냅샷은 하나에 126 MB이고, 약 36개 생깁니다.
+- **디스크 (실측 기준 약 13 GB, 14 GB 미만이면 시작하지 않음):**
+  - replay 청크는 압축해도 스텝당 4.0 KB입니다. pruner가 replay 크기(2.5M)만큼만 남기므로 약 10 GB입니다.
+  - 스냅샷은 하나에 120 MB이고 약 22개가 생깁니다. 0.5M마다 18개, C 단계 0.25M 지점 4개를 합해 약 2.7 GB입니다.
+  - 체크포인트, 시작용 가중치, 로그, 평가 파일이 약 0.5 GB입니다.
 - **결과물:**
   - `FINAL_REPORT.md`
   - `finetune_real.json`: 구간, 평가, 메모
@@ -192,6 +194,10 @@ SKYDREAMER=~/E2E-Autonomous-DroneRacing ./run.sh --finetune-real
 
 - 공통 설정:
   - 속도 상한 3.5 m/s, 초과 감점은 진행 보상의 5배(`W_SPEED_STRICT`)
+  - 지연 범위: 행동 1–3스텝, 이미지 4–8스텝 (커리큘럼은 1–2, 4–7). fs는 각각 위쪽 절반인 2–3, 6–8입니다.
+    - 근거: 2차 비행 데이터에서 월드 모델이 두 지연을 모두 옛 범위의 최댓값(+1.01, +0.97)으로 추정했습니다.
+    - 12/01 벤치에서도 Jetson 명령이 FC에 반영되기까지 약 20 ms(2스텝)였습니다.
+    - 체크포인트의 `info_delay` 디코더에서 행동·이미지 지연 열은 의미가 바뀌어 0으로 초기화합니다.
   - 판정 창 0.45 m와 기체 외곽 판정은 c4와 같습니다(완화하지 않음).
 - **c1–c4, ce, c4g, ceg는 그대로입니다** (`legacy` 프로필, 추가항 0).
   - 옛 코드와 비교한 결과 같은 seed에서 최대 차이는 2.4e-6입니다(부동소수점 오차 수준).
@@ -241,7 +247,7 @@ skydreamer 저장소 안의 `hierarchy_control/`에서 실행합니다. skydream
   - A5000 실측 속도(65 steps/s)로 20M 스텝에 약 85시간입니다(16M 이후 4M은 약 17시간).
   - L40은 1.3–1.6배 빠를 것으로 보고 약 45–55시간으로 추정합니다.
   - 다만 CTBA 환경은 아직 서버에서 속도를 재지 않았습니다.
-- **RAM:** replay 10M 스텝이면 약 46 GB가 필요합니다. skydreamer와 같습니다.
+- **RAM:** replay는 스텝당 약 11.3 KB입니다(2026-12-02 실측, 잠재 상태 dyn/deter·stoch 포함). 4M이면 약 45 GB, 10M이면 약 113 GB입니다.
 
 ## 실기체 연동 시 맞출 것 (학습과 같아야 함)
 
