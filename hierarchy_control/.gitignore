@@ -1,0 +1,7 @@
+__pycache__/
+*.egg-info/
+sysid/cache/
+logdir/
+demos*/
+jetson_bench/onnx/
+jetson_bench/results/
