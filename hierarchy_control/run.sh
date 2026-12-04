@@ -21,6 +21,11 @@
 #                                    launch / tilt moved to fe's in steps (r1-r3), 4.2M steps, f1 + fe
 #                                    scored every 0.5M, stops when f1 falls (scripts/finetune_ramp.py).
 #                                    Source default: the newest logdir/ctba-real-*/snapshots/step_000002000000.
+#   ./run.sh --finetune-airoff [<16M snapshot>] [--ft-run <dir>]
+#                                    2026-12-05, FC AIRMODE off: from the 16M agent, stage A's settings on
+#                                    fe's conditions with the plain thrust map (task g1), 4.2M steps,
+#                                    g1 scored every 0.5M, the 2M agent as reference (scripts/finetune_airoff.py).
+#                                    Source default: the newest logdir/ctba-*/snapshots/step_000016000000.
 #   STOCHGAN_WEIGHTS=<G.npz> ./run.sh --finetune-stochgan <snapshot or run dir> [--ft-run <dir>]
 #                                    2M steps on StochGAN masks from that agent (scripts/finetune_stochgan.py),
 #                                    then 1/3-lap evaluations on clean (ce) and StochGAN (ceg) masks;
@@ -58,6 +63,8 @@ while [ $# -gt 0 ]; do
     --finetune-real) MODE="real"
       if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
     --finetune-ramp) MODE="ramp"
+      if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
+    --finetune-airoff) MODE="airoff"
       if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
     --ft-run) FT_RUN="$2"; shift ;;
     *) EXTRA+=("$1") ;;
@@ -175,16 +182,20 @@ if [ "${MODE}" = "stochgan" ]; then
 fi
 
 # ---- real-flight fine-tune (scripts/finetune_real.py) and its ramp (scripts/finetune_ramp.py)
-if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ]; then
+if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ] || [ "${MODE}" = "airoff" ]; then
   quick_setup
   if [ "${MODE}" = "real" ]; then
     FT_SCRIPT=finetune_real.py; FT_REPORT="FINAL_REPORT.md, finetune_real.json"
     RUN="${FT_RUN:-${LOGROOT}/ctba-real-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
     SRC_GLOB="${LOGROOT}/ctba-${TRACK}-*/snapshots/step_000016000000"
-  else
+  elif [ "${MODE}" = "ramp" ]; then
     FT_SCRIPT=finetune_ramp.py; FT_REPORT="RAMP_REPORT.md, finetune_real.json"
     RUN="${FT_RUN:-${LOGROOT}/ctba-ramp-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
     SRC_GLOB="${LOGROOT}/ctba-real-${TRACK}-*/snapshots/step_000002000000"
+  else
+    FT_SCRIPT=finetune_airoff.py; FT_REPORT="AIROFF_REPORT.md, finetune_real.json"
+    RUN="${FT_RUN:-${LOGROOT}/ctba-airoff-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
+    SRC_GLOB="${LOGROOT}/ctba-${TRACK}-*/snapshots/step_000016000000"
   fi
   if [ ! -e "${RUN}/ckpt/latest" ]; then
     if [ -z "${FT_SRC}" ]; then

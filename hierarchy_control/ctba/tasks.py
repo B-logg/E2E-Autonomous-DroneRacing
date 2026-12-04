@@ -28,6 +28,9 @@ The real-flight fine-tune (2026-12-02, scripts/finetune_real.py, real2/analysis/
       launch 2.15 m straight before G1, camera tilt ~35 deg, delays in the upper half).
   r1-r3  the ramp (2026-12-04, scripts/finetune_ramp.py): f1's training settings with the
       plant / launch box / camera tilt moving to fe's in steps (r3 = fe's conditions).
+  g1  airmode off (2026-12-05, scripts/finetune_airoff.py): fe's conditions with the plain thrust
+      map (params profile airoff) and f1's training settings; trained on and scored on.
+  gs  fs (stress) with airmode off.
   Every f* / r* stage draws the action delay from 1-3 and the image delay from 4-8 control steps
   (params.ACTION_DELAY_FT / IMAGE_DELAY_FT; the curriculum: 1-2 and 4-7).
 All stages before f1 keep the curriculum's plant (profile legacy) and no new terms.
@@ -115,6 +118,11 @@ TILT_R2 = (25.0, 37.5)
 STAGES["r1"] = dict(_FT, profile="ramp1", shaping=STAGES["f1"]["shaping"])
 STAGES["r2"] = dict(_FT, profile="ramp2", shaping=STAGES["f1"]["shaping"], launch=LAUNCH_R2, tilt=TILT_R2)
 STAGES["r3"] = dict(_FT, profile="full", shaping=STAGES["f1"]["shaping"], launch=LAUNCH_FT, tilt=TILT_FT)
+# 2026-12-05 (scripts/finetune_airoff.py): the FC's AIRMODE is switched off; every continuation
+# of the 2M agent degraded (B, r1, an f1-only control), so this restarts from 16M with f1's
+# training settings and fe's conditions less airmode.
+STAGES["g1"] = dict(_FT, profile="airoff", shaping=STAGES["f1"]["shaping"], launch=LAUNCH_FT, tilt=TILT_FT)
+STAGES["gs"] = dict(STAGES["fs"], profile="stress_airoff")
 G3_INDEX = 2                # team44up: G1, G2, G3 (split-S bottom), G4
 
 # Per-step reward weights in skydreamer.track are per 90 Hz step; ours are 100 Hz.

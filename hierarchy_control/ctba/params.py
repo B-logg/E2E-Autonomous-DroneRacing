@@ -267,7 +267,12 @@ PROFILES = {
                   air_gain=(0.5, 1.0)),
     "stress": dict(air_gain=(1.0, 1.0), j_roll=(5.0e-3, 5.0e-3), j_pitch=(8.0e-3, 8.0e-3),
                    thrust_tau=(0.100, 0.100), thrust_tau_dn=(0.100, 0.100)),
+    # 2026-12-05: Betaflight AIRMODE switched off on the FC (`feature -AIRMODE`) -> the plain
+    # thrust map (air_gain 0); every other range as "full".  The 2M fine-tune agent flew fe 25%
+    # with airmode and 52% without (scripts/diag_fe.py, 100 flights).
+    "airoff": dict(air_gain=(0.0, 0.0)),
 }
+PROFILES["stress_airoff"] = dict(PROFILES["stress"], air_gain=(0.0, 0.0))
 
 
 def nominal(batch: int | None = None) -> CtbaParams:

@@ -12,7 +12,7 @@ import pytest
 from ctba import env as E, params as P, plant, tasks
 
 DATA = pathlib.Path(__file__).resolve().parent / "fixtures" / "flight2_20261202.npz"
-FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3")
+FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3", "g1", "gs")
 
 
 # ------------------------------------------------------------------ parameters and thrust
@@ -386,3 +386,29 @@ def test_ramp_guard():
     assert [t for _, t in R.POINTS] == ["r1", "r1", "r2", "r2", "r3", "r3", "r3", "r3"]
     # the control repeats the restart with f1's conditions only
     assert [t for _, t in R.CONTROL_POINTS] == ["f1", "f1"] and R.CONTROL_POINTS[0] == R.POINTS[0][:1] + ("f1",)
+
+
+def test_airoff_stages():
+    """g1 = fe less airmode with f1's training settings; gs = fs less airmode."""
+    g1, fe, f1, gs, fs = (tasks.STAGES[k] for k in ("g1", "fe", "f1", "gs", "fs"))
+    assert g1["shaping"] == f1["shaping"]
+    for k in ("launch", "tilt", "act_delay", "img_delay", "v_cap", "d_g"):
+        assert g1[k] == fe[k], k
+        assert gs[k] == fs[k], k
+    assert g1.get("g3_frac", 0.0) == 0.0 and g1.get("fail_frac", 0.0) == 0.0
+    off, full = P.profile_ranges("airoff"), P.profile_ranges("full")
+    assert off["air_gain"] == (0.0, 0.0) and full["air_gain"] == (1.0, 1.0)
+    assert {k: v for k, v in off.items() if k != "air_gain"} == {k: v for k, v in full.items() if k != "air_gain"}
+    soff, stress = P.profile_ranges("stress_airoff"), P.profile_ranges("stress")
+    assert soff["air_gain"] == (0.0, 0.0)
+    assert {k: v for k, v in soff.items() if k != "air_gain"} == {k: v for k, v in stress.items() if k != "air_gain"}
+
+
+def test_airoff_stop_rule():
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+    import finetune_airoff as F
+    assert F.should_stop([0.2, 0.05, 0.04]) is None                  # too early to judge
+    assert F.should_stop([0.3, 0.5, 0.3, 0.32]) is not None           # 18-20 below the best twice
+    assert F.should_stop([0.3, 0.5, 0.3, 0.45]) is None
+    assert F.should_stop([0.3, 0.5, 0.3, None]) is None
+    assert F.POINTS[0] == 0.7e6 and F.POINTS[-1] == 4.2e6 and F.PREFILL < F.POINTS[0]
