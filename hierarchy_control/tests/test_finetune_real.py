@@ -384,3 +384,5 @@ def test_ramp_guard():
     steps = [s for s, _ in R.POINTS]
     assert steps == sorted(steps) and steps[-1] == 4.2e6 and R.PREFILL < steps[0]
     assert [t for _, t in R.POINTS] == ["r1", "r1", "r2", "r2", "r3", "r3", "r3", "r3"]
+    # the control repeats the restart with f1's conditions only
+    assert [t for _, t in R.CONTROL_POINTS] == ["f1", "f1"] and R.CONTROL_POINTS[0] == R.POINTS[0][:1] + ("f1",)

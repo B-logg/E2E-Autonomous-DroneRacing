@@ -16,7 +16,7 @@
 #                                    Source default: the newest logdir/ctba-*/snapshots/step_000016000000.
 #                                    CTBA_REPLAY_SIZE (default 2.5e6 steps, ~27 GB RAM, ~38 GB with the trainer) sizes the replay;
 #                                    the run refuses to start if RAM or disk is short.
-#   ./run.sh --finetune-ramp [<2M snapshot of --finetune-real>] [--ft-run <dir>]
+#   ./run.sh --finetune-ramp [<2M snapshot of --finetune-real>] [--ft-run <dir>] [--control]
 #                                    2026-12-04: from the A-stage agent, f1's settings with the plant /
 #                                    launch / tilt moved to fe's in steps (r1-r3), 4.2M steps, f1 + fe
 #                                    scored every 0.5M, stops when f1 falls (scripts/finetune_ramp.py).

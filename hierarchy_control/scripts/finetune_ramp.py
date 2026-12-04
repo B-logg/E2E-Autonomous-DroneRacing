@@ -24,6 +24,13 @@ Final: the two best points by fe (the source included, so the result is never wo
 the start) are re-flown on fe 3 laps with --final-episodes; the higher wins.  The winner is
 also flown on fs (stress) 3 laps and fe 3 laps --argmax.  -> RAMP_REPORT.md, snapshots/best.
 
+--control (2026-12-05): the ramp stopped at its first point (0.7M: f1 66% -> 38%, fe 23% -> 8%)
+although r1 is a small step from f1, and the training metrics showed the world model fitting
+normally while the episode score fell from the first update.  The control repeats exactly the
+same restart (2M snapshot, fresh replay, 0.2M prefill, A's flags) with f1's conditions unchanged:
+CONTROL_POINTS, the same scoring and guard, no final.  f1 holding -> the conditions are the
+cause even in small steps; f1 falling as well -> restarting from 2M on a fresh replay is.
+
     python scripts/finetune_ramp.py --source <2M snapshot of the first fine-tune> --logdir <new run>
         [--replay-size 2.5e6] [--eval-episodes 100] [--final-episodes 300] [--steps-scale 1]
         [--dry-run] [dreamerv3 flags...]
@@ -48,6 +55,7 @@ FLAGS = COMMON + LR_AB + SMOOTH_A
 PREFILL = 0.2e6
 POINTS = [(0.7e6, "r1"), (1.2e6, "r1"), (1.7e6, "r2"), (2.2e6, "r2"),
           (2.7e6, "r3"), (3.2e6, "r3"), (3.7e6, "r3"), (4.2e6, "r3")]
+CONTROL_POINTS = [(0.7e6, "f1"), (1.2e6, "f1")]
 GUARD_ONCE = 0.20       # f1 drop vs the source that stops the run at once
 GUARD_TWICE = 0.10      # f1 drop vs the source that stops it at two points in a row
 
@@ -88,6 +96,8 @@ def main() -> int:
     ap.add_argument("--eval-episodes", type=int, default=100)
     ap.add_argument("--final-episodes", type=int, default=300)
     ap.add_argument("--eval-seed", type=int, default=20000)
+    ap.add_argument("--control", action="store_true",
+                    help="f1 only (CONTROL_POINTS), no final: is the drop the conditions or the restart?")
     ap.add_argument("--dry-run", action="store_true")
     args, extra = ap.parse_known_args()
     if not MAIN.exists() and not args.dry_run:
@@ -97,6 +107,9 @@ def main() -> int:
     st = State(logdir)
     st.d.setdefault("points", [])
     sc, E, tag = args.steps_scale, args.eval_episodes, f"_n{args.eval_episodes}"
+    if st.d.setdefault("control", args.control) != args.control:
+        sys.exit(f"{logdir} was started {'with' if st.d['control'] else 'without'} --control: resume it the same way")
+    points, pre_task = (CONTROL_POINTS, "f1") if args.control else (POINTS, "r1")
 
     def score(snap: pathlib.Path) -> dict:
         return dict(snapshot=str(snap), f1=evaluate(args, snap, "f1", 3, E, tag=tag),
@@ -121,8 +134,8 @@ def main() -> int:
 
     # ---- prefill
     if "prefill" not in st.d["done"]:
-        st.note(f"segment prefill: r1 -> {PREFILL * sc:,.0f} steps (no updates)")
-        rc = train_segment(args, extra, logdir, "r1", PREFILL * sc, FLAGS + ["--run.train_ratio", "0"], first)
+        st.note(f"segment prefill: {pre_task} -> {PREFILL * sc:,.0f} steps (no updates)")
+        rc = train_segment(args, extra, logdir, pre_task, PREFILL * sc, FLAGS + ["--run.train_ratio", "0"], first)
         if rc != 0:
             st.note(f"prefill exited {rc}; re-run the same command to resume")
             return rc
@@ -132,7 +145,7 @@ def main() -> int:
 
     # ---- R1-R3 in 0.5M chunks, each scored, guarded on f1
     done_steps = {p["step"] for p in st.d["points"]}
-    for steps, task in POINTS:
+    for steps, task in points:
         if st.d.get("stopped"):
             break
         target = int(steps * sc)
@@ -153,6 +166,10 @@ def main() -> int:
         if why:
             st.d["stopped"] = f"at {target:,}: {why}"
             st.note(f"GUARD: {st.d['stopped']} -- stopped; the final picks from what was scored")
+
+    if args.control:
+        st.note("control done: compare f1 with the source's above (no final)")
+        return 0
 
     # ---- final: two best by fe (source included), re-flown on more flights
     if "final" not in st.d:
