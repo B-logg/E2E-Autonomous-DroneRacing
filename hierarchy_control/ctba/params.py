@@ -259,6 +259,12 @@ PROFILES = {
     "ft_a": dict(thrust_tau=(0.017, 0.040), thrust_tau_dn=(0.017, 0.040), thrust_top=(0.85, 1.1),
                  air_gain=(0.0, 0.5)),
     "full": dict(air_gain=(1.0, 1.0)),
+    # 2026-12-04 ramp (scripts/finetune_ramp.py): f2 changed everything at once and the policy
+    # fell from 63% to 11% on f1; the ramp moves the plant from ft_a to full in two steps
+    "ramp1": dict(thrust_tau=(0.017, 0.060), thrust_tau_dn=(0.017, 0.060), thrust_top=(0.80, 1.1),
+                  air_gain=(0.25, 0.75)),
+    "ramp2": dict(thrust_tau=(0.017, 0.080), thrust_tau_dn=(0.017, 0.080), thrust_top=(0.75, 1.1),
+                  air_gain=(0.5, 1.0)),
     "stress": dict(air_gain=(1.0, 1.0), j_roll=(5.0e-3, 5.0e-3), j_pitch=(8.0e-3, 8.0e-3),
                    thrust_tau=(0.100, 0.100), thrust_tau_dn=(0.100, 0.100)),
 }

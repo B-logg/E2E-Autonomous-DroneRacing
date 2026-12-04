@@ -12,7 +12,7 @@ import pytest
 from ctba import env as E, params as P, plant, tasks
 
 DATA = pathlib.Path(__file__).resolve().parent / "fixtures" / "flight2_20261202.npz"
-FT_STAGES = ("f1", "f2", "fe", "fs")
+FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3")
 
 
 # ------------------------------------------------------------------ parameters and thrust
@@ -346,3 +346,41 @@ def test_reset_columns_zeroes_only_the_delay_columns():
     assert np.all(k[:, 1:] == 0)
     np.testing.assert_array_equal(k[:, 0], params["dec/vec/info_delay/pred/kernel"][:, 0])
     np.testing.assert_array_equal(out["dec/vec/info_p_g/pred/kernel"], params["dec/vec/info_p_g/pred/kernel"])
+
+
+# ------------------------------------------------------------------ the ramp (2026-12-04)
+def test_ramp_moves_only_the_conditions_from_f1_to_fe():
+    f1, fe = tasks.make_config("f1_team44up"), tasks.make_config("fe_team44up")
+    r = [tasks.make_config(f"r{i}_team44up") for i in (1, 2, 3)]
+    for c in r:
+        # every training setting is f1's: shaping, no G3 / recent-failure starts, delays, window
+        assert c.shaping == f1.shaping
+        assert c.g3_frac == 0.0 and c.fail_frac == 0.0
+        assert (c.act_delay, c.img_delay) == (f1.act_delay, f1.img_delay)
+        assert c.base.d_g == f1.base.d_g and c.base.v_cap == f1.base.v_cap
+    assert r[0].base.launch == f1.base.launch and r[0].camera.tilt_range == f1.camera.tilt_range
+    assert r[2].base.launch == fe.base.launch and r[2].camera.tilt_range == fe.camera.tilt_range
+    assert r[2].profile == fe.profile == "full"
+    assert f1.base.launch[1] < r[1].base.launch[1] < fe.base.launch[1]
+    assert f1.camera.tilt_range[1] < r[1].camera.tilt_range[1] < fe.camera.tilt_range[1]
+    # the plant ranges widen monotonically ft_a -> ramp1 -> ramp2 -> full
+    seq = [P.profile_ranges(p) for p in ("ft_a", "ramp1", "ramp2", "full")]
+    for n in ("thrust_tau", "thrust_tau_dn", "thrust_top"):
+        for a, b in zip(seq, seq[1:]):
+            assert b[n][0] <= a[n][0] and b[n][1] >= a[n][1], n
+    airs = [s["air_gain"] for s in seq]
+    assert airs[0][1] < airs[1][1] < airs[2][1] == airs[3][1] == 1.0
+
+
+def test_ramp_guard():
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+    import finetune_ramp as R
+    assert R.guard_hit(0.6, [0.55]) is None
+    assert R.guard_hit(0.6, [0.38]) is not None                 # 22 points down once
+    assert R.guard_hit(0.6, [0.48]) is None                     # 12 down once: wait
+    assert R.guard_hit(0.6, [0.48, 0.49]) is not None           # ... and again: stop
+    assert R.guard_hit(0.6, [0.48, 0.55, 0.49]) is None
+    assert R.guard_hit(None, [0.1]) is None and R.guard_hit(0.6, [None]) is None
+    steps = [s for s, _ in R.POINTS]
+    assert steps == sorted(steps) and steps[-1] == 4.2e6 and R.PREFILL < steps[0]
+    assert [t for _, t in R.POINTS] == ["r1", "r1", "r2", "r2", "r3", "r3", "r3", "r3"]

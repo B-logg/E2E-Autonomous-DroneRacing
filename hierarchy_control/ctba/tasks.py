@@ -26,7 +26,9 @@ The real-flight fine-tune (2026-12-02, scripts/finetune_real.py, real2/analysis/
   fe  what the fine-tune is scored on: f2's plant, launch box and camera, from the floor.
   fs  stress test: the 2nd real flight's conditions at their worst (profile stress,
       launch 2.15 m straight before G1, camera tilt ~35 deg, delays in the upper half).
-  Every f* stage draws the action delay from 1-3 and the image delay from 4-8 control steps
+  r1-r3  the ramp (2026-12-04, scripts/finetune_ramp.py): f1's training settings with the
+      plant / launch box / camera tilt moving to fe's in steps (r3 = fe's conditions).
+  Every f* / r* stage draws the action delay from 1-3 and the image delay from 4-8 control steps
   (params.ACTION_DELAY_FT / IMAGE_DELAY_FT; the curriculum: 1-2 and 4-7).
 All stages before f1 keep the curriculum's plant (profile legacy) and no new terms.
 """
@@ -105,6 +107,14 @@ STAGES["f2"] = dict(_FT, profile="full", shaping=Shaping(w_da=0.25, w_hover=0.05
 STAGES["fe"] = dict(_FT, profile="full", shaping=STAGES["f2"]["shaping"], launch=LAUNCH_FT, tilt=TILT_FT)
 STAGES["fs"] = dict(_FT, profile="stress", shaping=STAGES["f2"]["shaping"], launch=LAUNCH_STRESS, tilt=TILT_STRESS,
                     act_delay=DELAY_STRESS[0], img_delay=DELAY_STRESS[1])
+# 2026-12-04 ramp (scripts/finetune_ramp.py): from the A-stage (f1) policy, the plant, launch
+# box and camera tilt move to fe's in steps while every training setting stays f1's (shaping,
+# no G3 or recent-failure starts): B (f2) changed all of them at once and lost f1 63% -> 11%.
+LAUNCH_R2 = (1.65, 2.3, 0.22, 7.5)          # halfway between the curriculum's box and LAUNCH_FT
+TILT_R2 = (25.0, 37.5)
+STAGES["r1"] = dict(_FT, profile="ramp1", shaping=STAGES["f1"]["shaping"])
+STAGES["r2"] = dict(_FT, profile="ramp2", shaping=STAGES["f1"]["shaping"], launch=LAUNCH_R2, tilt=TILT_R2)
+STAGES["r3"] = dict(_FT, profile="full", shaping=STAGES["f1"]["shaping"], launch=LAUNCH_FT, tilt=TILT_FT)
 G3_INDEX = 2                # team44up: G1, G2, G3 (split-S bottom), G4
 
 # Per-step reward weights in skydreamer.track are per 90 Hz step; ours are 100 Hz.

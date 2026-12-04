@@ -16,6 +16,11 @@
 #                                    Source default: the newest logdir/ctba-*/snapshots/step_000016000000.
 #                                    CTBA_REPLAY_SIZE (default 2.5e6 steps, ~27 GB RAM, ~38 GB with the trainer) sizes the replay;
 #                                    the run refuses to start if RAM or disk is short.
+#   ./run.sh --finetune-ramp [<2M snapshot of --finetune-real>] [--ft-run <dir>]
+#                                    2026-12-04: from the A-stage agent, f1's settings with the plant /
+#                                    launch / tilt moved to fe's in steps (r1-r3), 4.2M steps, f1 + fe
+#                                    scored every 0.5M, stops when f1 falls (scripts/finetune_ramp.py).
+#                                    Source default: the newest logdir/ctba-real-*/snapshots/step_000002000000.
 #   STOCHGAN_WEIGHTS=<G.npz> ./run.sh --finetune-stochgan <snapshot or run dir> [--ft-run <dir>]
 #                                    2M steps on StochGAN masks from that agent (scripts/finetune_stochgan.py),
 #                                    then 1/3-lap evaluations on clean (ce) and StochGAN (ceg) masks;
@@ -51,6 +56,8 @@ while [ $# -gt 0 ]; do
     --eval) MODE="eval"; EVAL_DIR="$2"; shift ;;
     --finetune-stochgan) MODE="stochgan"; FT_SRC="$2"; shift ;;
     --finetune-real) MODE="real"
+      if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
+    --finetune-ramp) MODE="ramp"
       if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
     --ft-run) FT_RUN="$2"; shift ;;
     *) EXTRA+=("$1") ;;
@@ -167,14 +174,23 @@ if [ "${MODE}" = "stochgan" ]; then
   log "Done: ${RUN}"; exit 0
 fi
 
-# ---- real-flight fine-tune (scripts/finetune_real.py) -----------------------
-if [ "${MODE}" = "real" ]; then
+# ---- real-flight fine-tune (scripts/finetune_real.py) and its ramp (scripts/finetune_ramp.py)
+if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ]; then
   quick_setup
-  RUN="${FT_RUN:-${LOGROOT}/ctba-real-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
+  if [ "${MODE}" = "real" ]; then
+    FT_SCRIPT=finetune_real.py; FT_REPORT="FINAL_REPORT.md, finetune_real.json"
+    RUN="${FT_RUN:-${LOGROOT}/ctba-real-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
+    SRC_GLOB="${LOGROOT}/ctba-${TRACK}-*/snapshots/step_000016000000"
+  else
+    FT_SCRIPT=finetune_ramp.py; FT_REPORT="RAMP_REPORT.md, finetune_real.json"
+    RUN="${FT_RUN:-${LOGROOT}/ctba-ramp-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
+    SRC_GLOB="${LOGROOT}/ctba-real-${TRACK}-*/snapshots/step_000002000000"
+  fi
   if [ ! -e "${RUN}/ckpt/latest" ]; then
     if [ -z "${FT_SRC}" ]; then
-      FT_SRC="$(ls -dt "${LOGROOT}"/ctba-${TRACK}-*/snapshots/step_000016000000 2>/dev/null | head -1)"
-      [ -n "${FT_SRC}" ] || die "no 16M snapshot under ${LOGROOT}/ctba-${TRACK}-*/snapshots; pass it: --finetune-real <dir>"
+      # shellcheck disable=SC2086
+      FT_SRC="$(ls -dt ${SRC_GLOB} 2>/dev/null | head -1)"
+      [ -n "${FT_SRC}" ] || die "no source matching ${SRC_GLOB}; pass it: --finetune-${MODE} <dir>"
     fi
     [ -e "${FT_SRC}" ] || die "no source at ${FT_SRC}"
   fi
@@ -198,7 +214,7 @@ if [ "${MODE}" = "real" ]; then
   FREE_GB=$(df -Pk "${RUN}" | awk 'NR==2 {printf "%d", $4 / 1048576}')
   echo "disk: ${FREE_GB} GB free at ${RUN} (this run writes ~$(( NEED_DISK - 1 )) GB)"
   [ "${FREE_GB}" -ge "${NEED_DISK}" ] || die "less than ${NEED_DISK} GB free on the disk holding ${RUN}"
-  log "real-flight fine-tune ${FT_SRC:-(resume)} -> ${RUN}"
+  log "fine-tune (${FT_SCRIPT}) ${FT_SRC:-(resume)} -> ${RUN}"
   "${PY}" "${SKYDREAMER}/scripts/prune_replay.py" --logdir "${RUN}" --keep-steps "${REPLAY_SIZE}" \
       --interval 600 >> "${RUN}/prune.log" 2>&1 &
   PRUNER=$!
@@ -208,12 +224,12 @@ if [ "${MODE}" = "real" ]; then
   trap 'kill ${PRUNER} ${SNAPPER} 2>/dev/null || true' EXIT
   SRC_ARGS=()
   [ -n "${FT_SRC}" ] && SRC_ARGS=(--source "${FT_SRC}")
-  "${PY}" "${HERE}/scripts/finetune_real.py" ${SRC_ARGS[@]+"${SRC_ARGS[@]}"} --logdir "${RUN}" --track "${TRACK}" \
+  "${PY}" "${HERE}/scripts/${FT_SCRIPT}" ${SRC_ARGS[@]+"${SRC_ARGS[@]}"} --logdir "${RUN}" --track "${TRACK}" \
       --replay-size "${REPLAY_SIZE}" \
       --jax.prealloc False --run.envs "${ENVS}" ${JAX_ARGS[@]+"${JAX_ARGS[@]}"} "${LOG_ARGS[@]}" \
       ${EXTRA[@]+"${EXTRA[@]}"} 2>&1 | tee -a "${RUN}/train.log"
   rc=${PIPESTATUS[0]}
-  log "finished (exit ${rc}): ${RUN}  -- FINAL_REPORT.md, finetune_real.json"
+  log "finished (exit ${rc}): ${RUN}  -- ${FT_REPORT}"
   exit "${rc}"
 fi
 
