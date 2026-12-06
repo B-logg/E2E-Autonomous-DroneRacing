@@ -280,6 +280,23 @@ SKYDREAMER=~/E2E-Autonomous-DroneRacing ./run.sh --finetune-real
 ./run.sh --finetune-airoff --ft-run logdir/ctba-airoff-team44up-<날짜>   # 중단된 실행 이어 하기
 ```
 
+- **결과 (logdir/ctba-airoff-team44up-20261205-093109, 2026-12-06):** g1 3랩 100회 기준 0.7M 54%, 1.2M 48%, **1.7M 64%**, 2.2M 55%, 2.7M 54%, 3.2M 47%, 3.7M 43%에서 중단. 기준(1차 2M)은 45%.
+  - 300회 재평가: **1.7M 54.7%** (우승, `snapshots/best`), 2.2M 52.3%. gs 32% (1차 2M은 22%).
+  - **argmax(잠재변수 샘플링 없음) 300회: 60.7%** → 기체에서도 argmax로 띄웁니다 (온보드 gumbel 입력 0).
+  - 학습 점수는 끝까지 올랐는데 평가는 1.7M 이후 떨어졌습니다. 3.7M은 1.7M보다 **1바퀴째** 실패가 크게 늘었습니다(1바퀴 실패 10 → 34건, G2 3 → 16건). 학습은 70%를 공중에서 시작하고 평가와 실비행은 전부 바닥 이륙입니다.
+  - 두 정책 모두 추력 배율(thrust_scale)에 민감합니다: 1.7M 기준 가운데 1/3(0.955–1.01) 76%, 양쪽 1/3은 48–50%.
+
+### 바닥 이륙 비율을 높인 파인튜닝 (`--finetune-floor`, 2026-12-06)
+
+- 과제 `h1` = g1에서 공중 시작 비율만 70% → 40%(바닥 이륙 60%). 평가에서는 g1과 같습니다(평가는 항상 바닥 이륙).
+- 16M에서 다시 시작해 2.7M까지 0.5M마다, **argmax로** g1 3랩 100회 평가합니다. 기준 후보는 airoff 실행의 우승 정책(1.7M)입니다.
+- 최종: 상위 둘을 argmax 300회로 재평가 → `snapshots/best`, 우승 정책은 gs(argmax)와 g1(샘플링)으로도 평가. 약 18시간.
+
+```bash
+./run.sh --finetune-floor                # -> logdir/ctba-floor-team44up-<날짜>
+./run.sh --finetune-floor --ft-run logdir/ctba-floor-team44up-<날짜>   # 이어 하기
+```
+
 ## 실행
 
 skydreamer 저장소 안의 `hierarchy_control/`에서 실행합니다. skydreamer 경로는 상위 폴더가 기본값입니다.

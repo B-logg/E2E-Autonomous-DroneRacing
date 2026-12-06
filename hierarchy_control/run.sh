@@ -26,6 +26,10 @@
 #                                    fe's conditions with the plain thrust map (task g1), 4.2M steps,
 #                                    g1 scored every 0.5M, the 2M agent as reference (scripts/finetune_airoff.py).
 #                                    Source default: the newest logdir/ctba-*/snapshots/step_000016000000.
+#   ./run.sh --finetune-floor [<16M snapshot>] [--ft-run <dir>]
+#                                    2026-12-06: the same from 16M on h1 (g1 with 60% floor launches instead
+#                                    of 30%), scored with argmax latents, to 2.7M; the airoff run's winner as
+#                                    reference.  -> logdir/ctba-floor-*, AIROFF_REPORT.md (~18 h).
 #   STOCHGAN_WEIGHTS=<G.npz> ./run.sh --finetune-stochgan <snapshot or run dir> [--ft-run <dir>]
 #                                    2M steps on StochGAN masks from that agent (scripts/finetune_stochgan.py),
 #                                    then 1/3-lap evaluations on clean (ce) and StochGAN (ceg) masks;
@@ -65,6 +69,8 @@ while [ $# -gt 0 ]; do
     --finetune-ramp) MODE="ramp"
       if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
     --finetune-airoff) MODE="airoff"
+      if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
+    --finetune-floor) MODE="floor"
       if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
     --ft-run) FT_RUN="$2"; shift ;;
     *) EXTRA+=("$1") ;;
@@ -182,7 +188,7 @@ if [ "${MODE}" = "stochgan" ]; then
 fi
 
 # ---- real-flight fine-tune (scripts/finetune_real.py) and its ramp (scripts/finetune_ramp.py)
-if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ] || [ "${MODE}" = "airoff" ]; then
+if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ] || [ "${MODE}" = "airoff" ] || [ "${MODE}" = "floor" ]; then
   quick_setup
   if [ "${MODE}" = "real" ]; then
     FT_SCRIPT=finetune_real.py; FT_REPORT="FINAL_REPORT.md, finetune_real.json"
@@ -192,10 +198,15 @@ if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ] || [ "${MODE}" = "airoff" ];
     FT_SCRIPT=finetune_ramp.py; FT_REPORT="RAMP_REPORT.md, finetune_real.json"
     RUN="${FT_RUN:-${LOGROOT}/ctba-ramp-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
     SRC_GLOB="${LOGROOT}/ctba-real-${TRACK}-*/snapshots/step_000002000000"
-  else
+  elif [ "${MODE}" = "airoff" ]; then
     FT_SCRIPT=finetune_airoff.py; FT_REPORT="AIROFF_REPORT.md, finetune_real.json"
     RUN="${FT_RUN:-${LOGROOT}/ctba-airoff-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
     SRC_GLOB="${LOGROOT}/ctba-${TRACK}-*/snapshots/step_000016000000"
+  else
+    FT_SCRIPT=finetune_airoff.py; FT_REPORT="AIROFF_REPORT.md, finetune_real.json"
+    RUN="${FT_RUN:-${LOGROOT}/ctba-floor-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
+    SRC_GLOB="${LOGROOT}/ctba-${TRACK}-*/snapshots/step_000016000000"
+    FT_ARGS=(--train-stage h1 --argmax --until 2.7e6)
   fi
   if [ ! -e "${RUN}/ckpt/latest" ]; then
     if [ -z "${FT_SRC}" ]; then
@@ -236,7 +247,7 @@ if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ] || [ "${MODE}" = "airoff" ];
   SRC_ARGS=()
   [ -n "${FT_SRC}" ] && SRC_ARGS=(--source "${FT_SRC}")
   "${PY}" "${HERE}/scripts/${FT_SCRIPT}" ${SRC_ARGS[@]+"${SRC_ARGS[@]}"} --logdir "${RUN}" --track "${TRACK}" \
-      --replay-size "${REPLAY_SIZE}" \
+      --replay-size "${REPLAY_SIZE}" ${FT_ARGS[@]+"${FT_ARGS[@]}"} \
       --jax.prealloc False --run.envs "${ENVS}" ${JAX_ARGS[@]+"${JAX_ARGS[@]}"} "${LOG_ARGS[@]}" \
       ${EXTRA[@]+"${EXTRA[@]}"} 2>&1 | tee -a "${RUN}/train.log"
   rc=${PIPESTATUS[0]}

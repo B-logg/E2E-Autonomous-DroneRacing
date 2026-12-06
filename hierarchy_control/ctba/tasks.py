@@ -31,6 +31,7 @@ The real-flight fine-tune (2026-12-02, scripts/finetune_real.py, real2/analysis/
   g1  airmode off (2026-12-05, scripts/finetune_airoff.py): fe's conditions with the plain thrust
       map (params profile airoff) and f1's training settings; trained on and scored on.
   gs  fs (stress) with airmode off.
+  h1  g1 with 60% floor launches (train_fraction 0.4, 2026-12-06); scored as g1.
   Every f* / r* stage draws the action delay from 1-3 and the image delay from 4-8 control steps
   (params.ACTION_DELAY_FT / IMAGE_DELAY_FT; the curriculum: 1-2 and 4-7).
 All stages before f1 keep the curriculum's plant (profile legacy) and no new terms.
@@ -123,6 +124,11 @@ STAGES["r3"] = dict(_FT, profile="full", shaping=STAGES["f1"]["shaping"], launch
 # training settings and fe's conditions less airmode.
 STAGES["g1"] = dict(_FT, profile="airoff", shaping=STAGES["f1"]["shaping"], launch=LAUNCH_FT, tilt=TILT_FT)
 STAGES["gs"] = dict(STAGES["fs"], profile="stress_airoff")
+# 2026-12-06 (finetune_airoff.py --train-stage h1): the airoff run peaked at 1.7M while its training
+# score kept rising; its 3.7M lost most on lap 1 after the floor launch (G2 3 -> 16 failures).
+# Training starts mid-air 70% of the time (skydreamer.env.TRAIN_FRACTION), every evaluation and
+# real flight from the floor: h1 = g1 with 60% floor launches.  Evaluated, h1 is g1.
+STAGES["h1"] = dict(STAGES["g1"], train_fraction=0.4)
 G3_INDEX = 2                # team44up: G1, G2, G3 (split-S bottom), G4
 
 # Per-step reward weights in skydreamer.track are per 90 Hz step; ours are 100 Hz.
@@ -186,6 +192,7 @@ def make_config(task: str, image_size: int = 64, max_steps: int = 2000, camera: 
         erode_px=T.ERODE_PX[name],
         swept_points=A.footprint().astype(np.float32) if st["swept"] else None,
         w_alt=(T.W_ALT * STEP_SCALE) if st["alt_margin"] else 0.0,
+        train_fraction=float(st.get("train_fraction", SE.TRAIN_FRACTION)),   # share of mid-air starts
     )
     stochgan = bool(st.get("stochgan", False))
     if stochgan:

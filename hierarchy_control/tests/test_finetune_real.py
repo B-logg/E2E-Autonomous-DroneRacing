@@ -12,7 +12,7 @@ import pytest
 from ctba import env as E, params as P, plant, tasks
 
 DATA = pathlib.Path(__file__).resolve().parent / "fixtures" / "flight2_20261202.npz"
-FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3", "g1", "gs")
+FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3", "g1", "gs", "h1")
 
 
 # ------------------------------------------------------------------ parameters and thrust
@@ -412,3 +412,20 @@ def test_airoff_stop_rule():
     assert F.should_stop([0.3, 0.5, 0.3, 0.45]) is None
     assert F.should_stop([0.3, 0.5, 0.3, None]) is None
     assert F.POINTS[0] == 0.7e6 and F.POINTS[-1] == 4.2e6 and F.PREFILL < F.POINTS[0]
+
+
+def test_floor_stage():
+    """h1 = g1 with 60% floor launches; every other stage keeps the curriculum's 70% mid-air."""
+    from skydreamer import env as SE
+    h1, g1 = tasks.STAGES["h1"], tasks.STAGES["g1"]
+    assert {k: v for k, v in h1.items() if k != "train_fraction"} == g1 and h1["train_fraction"] == 0.4
+    assert tasks.make_config("h1_team44up").base.train_fraction == 0.4
+    for st in ("g1", "f1", "fe"):
+        assert tasks.make_config(f"{st}_team44up").base.train_fraction == SE.TRAIN_FRACTION == 0.7
+
+
+def test_floor_points():
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+    import finetune_airoff as F
+    assert F.points(2.7e6) == [0.7e6, 1.2e6, 1.7e6, 2.2e6, 2.7e6]
+    assert F.points(F.POINTS[-1]) == F.POINTS

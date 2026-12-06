@@ -173,7 +173,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--logdir", type=pathlib.Path, required=True)
     ap.add_argument("--track", default="team44up")
-    ap.add_argument("--stage", default="fe", choices=["fe", "fs", "f1", "f2", "r1", "r2", "r3", "g1", "gs"])
+    ap.add_argument("--stage", default="fe", choices=["fe", "fs", "f1", "f2", "r1", "r2", "r3", "g1", "gs", "h1"])
     ap.add_argument("--episodes", type=int, default=200)
     ap.add_argument("--laps", type=int, default=3)
     ap.add_argument("--seed", type=int, default=20000)
