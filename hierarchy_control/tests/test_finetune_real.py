@@ -12,7 +12,7 @@ import pytest
 from ctba import env as E, params as P, plant, tasks
 
 DATA = pathlib.Path(__file__).resolve().parent / "fixtures" / "flight2_20261202.npz"
-FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3", "g1", "gs", "h1")
+FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3", "g1", "gs", "h1", "h2", "g1r")
 
 
 # ------------------------------------------------------------------ parameters and thrust
@@ -429,3 +429,12 @@ def test_floor_points():
     import finetune_airoff as F
     assert F.points(2.7e6) == [0.7e6, 1.2e6, 1.7e6, 2.2e6, 2.7e6]
     assert F.points(F.POINTS[-1]) == F.POINTS
+
+
+def test_delay_stages():
+    """h2 / g1r = h1 / g1 with the image delay from the real camera's 5-7 steps."""
+    h1, h2, g1, g1r = (tasks.STAGES[k] for k in ("h1", "h2", "g1", "g1r"))
+    drop = lambda d: {k: v for k, v in d.items() if k != "img_delay"}  # noqa: E731
+    assert drop(h2) == drop(h1) and h2["img_delay"] == (5, 7) and h1["img_delay"] == (4, 8)
+    assert drop(g1r) == drop(g1) and g1r["img_delay"] == (5, 7)
+    assert tasks.make_config("h2_team44up").img_delay == (5, 7)

@@ -35,6 +35,10 @@ Re-running with the same --logdir resumes where it stopped.
                      winner's extra check is then the sampled policy.
   --until 2.7e6      last point (the airoff run peaked at 1.7M and stopped at 3.7M).
   The reference then defaults to the airoff run's winner (logdir/ctba-airoff-*/snapshots/best).
+
+2026-12-07 (run.sh --finetune-delay): --train-stage h2 --score-stage g1r -- h1 and g1 with the
+  image delay drawn from 5-7 steps (the real camera's) instead of 4-8.  The winner is also flown
+  on g1 (4-8) for comparison with the earlier runs.
 """
 from __future__ import annotations
 
@@ -93,7 +97,8 @@ def main() -> int:
     ap.add_argument("--eval-episodes", type=int, default=100)
     ap.add_argument("--final-episodes", type=int, default=300)
     ap.add_argument("--eval-seed", type=int, default=20000)
-    ap.add_argument("--train-stage", default=TASK, choices=[TASK, "h1"], help="stage trained on (scored on g1)")
+    ap.add_argument("--train-stage", default=TASK, choices=[TASK, "h1", "h2"], help="stage trained on")
+    ap.add_argument("--score-stage", default=TASK, choices=[TASK, "g1r"], help="stage every point is scored on")
     ap.add_argument("--argmax", action="store_true", help="score with argmax latents")
     ap.add_argument("--until", type=float, default=POINTS[-1], help="last point (steps)")
     ap.add_argument("--dry-run", action="store_true")
@@ -104,12 +109,12 @@ def main() -> int:
     logdir.mkdir(parents=True, exist_ok=True)
     st = State(logdir)
     st.d.setdefault("points", [])
-    for k, v in (("train_stage", args.train_stage), ("argmax", args.argmax)):
+    for k, v in (("train_stage", args.train_stage), ("argmax", args.argmax), ("score_stage", args.score_stage)):
         if st.d.setdefault(k, v) != v:
             sys.exit(f"{logdir} was started with {k}={st.d[k]}; resume it with the same option")
     st.save()
     sc, E, tag, AM = args.steps_scale, args.eval_episodes, f"_n{args.eval_episodes}", args.argmax
-    TRAIN = args.train_stage
+    TRAIN, SCORE = args.train_stage, args.score_stage
 
     # ---- weights: the 16M agent with the fine-tune's decoder heads
     first = None
@@ -128,9 +133,9 @@ def main() -> int:
             st.d["ref_eval"] = None
             st.note("no reference (2M snapshot) found; pass --ref to score it")
         else:
-            st.d["ref_eval"] = dict(snapshot=str(ref), g1=evaluate(args, ref, TASK, 3, E, tag=tag, argmax=AM))
+            st.d["ref_eval"] = dict(snapshot=str(ref), g1=evaluate(args, ref, SCORE, 3, E, tag=tag, argmax=AM))
             st.save()
-            st.note(f"reference {ref}: {TASK} 3 laps {fmt(st.d['ref_eval']['g1'])}")
+            st.note(f"reference {ref}: {SCORE} 3 laps {fmt(st.d['ref_eval']['g1'])}")
 
     # ---- prefill
     if "prefill" not in st.d["done"]:
@@ -156,10 +161,10 @@ def main() -> int:
             st.note(f"segment {TRAIN} exited {rc}; re-run the same command to resume")
             return rc
         snap = snapshot_now(logdir) if not args.dry_run else logdir
-        r = dict(snapshot=str(snap), step=target, g1=evaluate(args, snap, TASK, 3, E, tag=tag, argmax=AM))
+        r = dict(snapshot=str(snap), step=target, g1=evaluate(args, snap, SCORE, 3, E, tag=tag, argmax=AM))
         st.d["points"].append(r)
         st.save()
-        st.note(f"{target:,}: {TASK} 3 laps {fmt(r['g1'])}")
+        st.note(f"{target:,}: {SCORE} 3 laps {fmt(r['g1'])}")
         why = should_stop([p["g1"].get("success") for p in st.d["points"]])
         if why:
             st.d["stopped"] = f"at {target:,}: {why}"
@@ -172,7 +177,7 @@ def main() -> int:
         ok.sort(key=lambda c: c["g1"]["success"], reverse=True)
         finals = []
         for c in ok[:2]:
-            r = evaluate(args, pathlib.Path(c["snapshot"]), TASK, 3, args.final_episodes,
+            r = evaluate(args, pathlib.Path(c["snapshot"]), SCORE, 3, args.final_episodes,
                          tag=f"_n{args.final_episodes}", argmax=AM)
             finals.append(dict(c, g1_final=r))
         finals.sort(key=lambda c: (c["g1_final"].get("success") or 0.0), reverse=True)
@@ -184,7 +189,9 @@ def main() -> int:
         st.d["final"] = dict(winner=str(wdir), winner_step=win["step"],
                              g1_final={c["snapshot"]: c["g1_final"] for c in finals},
                              gs_3lap=evaluate(args, wdir, STRESS, 3, E, tag=tag, argmax=AM),
-                             g1_3lap_other=evaluate(args, wdir, TASK, 3, E, tag=tag, argmax=not AM))
+                             g1_3lap_other=evaluate(args, wdir, SCORE, 3, E, tag=tag, argmax=not AM))
+        if SCORE != TASK:
+            st.d["final"]["g1_full"] = evaluate(args, wdir, TASK, 3, E, tag=tag, argmax=AM)
         st.save()
         best = logdir / "snapshots" / "best"
         best.parent.mkdir(parents=True, exist_ok=True)
@@ -199,11 +206,12 @@ def main() -> int:
 
 def write_report(logdir: pathlib.Path, st: State, args):
     d = st.d
+    S = d.get("score_stage", TASK)
     am, other = ("argmax latents", "sampled latents") if d.get("argmax") else ("sampled latents", "argmax latents")
     lines = ["# Fine-tune for airmode off: result", "", f"source: {d.get('source')}",
-             f"trained on: {d.get('train_stage', TASK)}; scored with {am}", "",
-             f"## Every point ({args.eval_episodes} flights each, {TASK} 3 laps, seed {args.eval_seed})", "",
-             "| step | g1 |", "|---|---|"]
+             f"trained on: {d.get('train_stage', TASK)}; scored on {S} with {am}", "",
+             f"## Every point ({args.eval_episodes} flights each, {S} 3 laps, seed {args.eval_seed})", "",
+             f"| step | {S} |", "|---|---|"]
     if d.get("ref_eval"):
         lines.append(f"| reference ({d['ref_eval']['snapshot']}) | {fmt(d['ref_eval']['g1'])} |")
     for p in d["points"]:
@@ -214,9 +222,12 @@ def write_report(logdir: pathlib.Path, st: State, args):
     step = "reference" if f["winner_step"] is None else f"step {f['winner_step']:,}"
     lines += ["", "## Final", "", f"winner: `{f['winner']}` ({step}; snapshots/best)", ""]
     for snap, r in f["g1_final"].items():
-        lines.append(f"- {TASK} 3 laps, {r.get('episodes')} flights, {snap}: {fmt(r)}")
+        lines.append(f"- {S} 3 laps, {r.get('episodes')} flights, {snap}: {fmt(r)}")
     lines += [f"- {STRESS} 3 laps (stress, airmode off): {fmt(f['gs_3lap'])}",
-              f"- {TASK} 3 laps, {other}: {fmt(f.get('g1_3lap_other', f.get('g1_3lap_argmax')))}", "",
+              f"- {S} 3 laps, {other}: {fmt(f.get('g1_3lap_other', f.get('g1_3lap_argmax')))}"]
+    if f.get("g1_full"):
+        lines.append(f"- {TASK} 3 laps (image delay 4-8), {am}: {fmt(f['g1_full'])}")
+    lines += ["",
               "Fly it only with AIRMODE off on the FC (`feature -AIRMODE`, no AIR mode on a switch).",
               "Deploy with the usual export (deploy/export_policy.py) from snapshots/best.", ""]
     (logdir / "AIROFF_REPORT.md").write_text("\n".join(lines))

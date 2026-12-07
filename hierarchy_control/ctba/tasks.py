@@ -32,6 +32,7 @@ The real-flight fine-tune (2026-12-02, scripts/finetune_real.py, real2/analysis/
       map (params profile airoff) and f1's training settings; trained on and scored on.
   gs  fs (stress) with airmode off.
   h1  g1 with 60% floor launches (train_fraction 0.4, 2026-12-06); scored as g1.
+  h2 / g1r  h1 / g1 with the image delay drawn from 5-7 steps (the real camera's; 2026-12-07).
   Every f* / r* stage draws the action delay from 1-3 and the image delay from 4-8 control steps
   (params.ACTION_DELAY_FT / IMAGE_DELAY_FT; the curriculum: 1-2 and 4-7).
 All stages before f1 keep the curriculum's plant (profile legacy) and no new terms.
@@ -129,6 +130,12 @@ STAGES["gs"] = dict(STAGES["fs"], profile="stress_airoff")
 # Training starts mid-air 70% of the time (skydreamer.env.TRAIN_FRACTION), every evaluation and
 # real flight from the floor: h1 = g1 with 60% floor launches.  Evaluated, h1 is g1.
 STAGES["h1"] = dict(STAGES["g1"], train_fraction=0.4)
+# 2026-12-07 (run.sh --finetune-delay): the image delay drawn from what the camera can be --
+# LED test 5-6 steps, the 2nd flight's world model decoded ~7 -- instead of 4-8 (1.7M flew
+# 86% at 4 and 42% at 8).  g1r = g1 scored over the same 5-7.
+IMG_DELAY_REAL = (5, 7)
+STAGES["h2"] = dict(STAGES["h1"], img_delay=IMG_DELAY_REAL)
+STAGES["g1r"] = dict(STAGES["g1"], img_delay=IMG_DELAY_REAL)
 G3_INDEX = 2                # team44up: G1, G2, G3 (split-S bottom), G4
 
 # Per-step reward weights in skydreamer.track are per 90 Hz step; ours are 100 Hz.
