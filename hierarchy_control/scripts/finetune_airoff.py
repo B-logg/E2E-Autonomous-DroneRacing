@@ -39,6 +39,14 @@ Re-running with the same --logdir resumes where it stopped.
 2026-12-07 (run.sh --finetune-delay): --train-stage h2 --score-stage g1r -- h1 and g1 with the
   image delay drawn from 5-7 steps (the real camera's) instead of 4-8.  The winner is also flown
   on g1 (4-8) for comparison with the earlier runs.
+
+2026-12-08 (run.sh --finetune-finish): --finish continues a finished run from its last checkpoint
+  (same replay and task) with stage C's settings, lr 2e-6 and actent 3e-5 instead of 1e-5 / 1e-4:
+  the airoff, floor and delay runs all swung 54-72% between points at lr 1e-5, while the earlier
+  training runs gained most when they dropped to phase 3 (run 6: 33% -> 69%).  Scored every 0.25M
+  up to --until; the stop rule as above.  Final: the run's winner (its final-episodes score is
+  reused) against the two best new points, re-flown on --final-episodes.  The run's own results
+  stay as they were; this adds finetune_real.json["finish"], FINISH_REPORT.md, snapshots/best_finish.
 """
 from __future__ import annotations
 
@@ -48,12 +56,16 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from finetune_real import (COMMON, LR_AB, SMOOTH_A, MAIN, State, evaluate, fmt,  # noqa: E402
+from finetune_real import (COMMON, LR_AB, LR_C, SMOOTH_A, MAIN, State, evaluate, fmt,  # noqa: E402
                            prepare_weights, snapshot_now, train_segment)
 
 TASK = "g1"
 STRESS = "gs"
 FLAGS = COMMON + LR_AB + SMOOTH_A
+# --finish (2026-12-08): FINETUNE_PLAN.md's stage C -- phase 3's learning rate and entropy, nothing
+# else changed (same task, smoothness, replay) -- from where a finished run stopped
+FLAGS_C = COMMON + LR_C + SMOOTH_A
+FINISH_EVERY = 0.25e6
 PREFILL = 0.2e6
 POINTS = [0.7e6 + 0.5e6 * i for i in range(8)]      # 0.7M ... 4.2M
 STOP_DROP = 0.15
@@ -84,6 +96,120 @@ def points(until: float) -> list:
     return [p for p in POINTS if p <= until + 1]
 
 
+def finish_points(start: float, until: float, every: float = FINISH_EVERY) -> list:
+    """Stage C's scoring points after `start` (steps), every `every`, up to `until`."""
+    n = int((until - start) / every + 1e-6)
+    return [start + every * (i + 1) for i in range(max(n, 0))]
+
+
+def finish_should_stop(scores, best_before: float) -> str | None:
+    """Two new points in a row STOP_DROP below the best so far (the run's own points included)."""
+    s = [x for x in scores if x is not None]
+    if len(scores) < 2 or scores[-1] is None or scores[-2] is None:
+        return None
+    best = max(s + [best_before])
+    if all(best - x >= STOP_DROP for x in scores[-2:]):
+        return (f"{100 * scores[-2]:.0f}% then {100 * scores[-1]:.0f}%, both {100 * STOP_DROP:.0f}+ points "
+                f"below the best {100 * best:.0f}%")
+    return None
+
+
+def finish(args, extra, logdir: pathlib.Path, st: State) -> int:
+    """Stage C from a finished run's last checkpoint (module docstring, 2026-12-08)."""
+    if "final" not in st.d or not (logdir / "ckpt" / "latest").exists():
+        sys.exit(f"--finish continues a finished run; {logdir} has no final or no checkpoint")
+    sc, E, tag, AM = args.steps_scale, args.eval_episodes, f"_n{args.eval_episodes}", st.d["argmax"]
+    TRAIN, SCORE = st.d["train_stage"], st.d["score_stage"]
+    f = st.d.setdefault("finish", dict(points=[], start=max(p["step"] for p in st.d["points"]),
+                                       flags=" ".join(FLAGS_C)))
+    st.save()
+    best_before = max(p["g1"].get("success") or 0.0 for p in st.d["points"])
+    done_steps = {p["step"] for p in f["points"]}
+    for steps in finish_points(f["start"], args.until * sc, FINISH_EVERY * sc):
+        if f.get("stopped"):
+            break
+        target = int(round(steps))
+        if target in done_steps:
+            continue
+        st.note(f"segment C {TRAIN} (lr 2e-6, actent 3e-5): -> {target:,} steps")
+        rc = train_segment(args, extra, logdir, TRAIN, target, FLAGS_C, None)
+        if rc != 0:
+            st.note(f"segment C exited {rc}; re-run the same command to resume")
+            return rc
+        snap = snapshot_now(logdir) if not args.dry_run else logdir
+        r = dict(snapshot=str(snap), step=target, g1=evaluate(args, snap, SCORE, 3, E, tag=tag, argmax=AM))
+        f["points"].append(r)
+        st.save()
+        st.note(f"C {target:,}: {SCORE} 3 laps {fmt(r['g1'])}")
+        why = finish_should_stop([p["g1"].get("success") for p in f["points"]], best_before)
+        if why:
+            f["stopped"] = f"at {target:,}: {why}"
+            st.note(f"STOP C: {f['stopped']} -- the final picks from what was scored")
+    st.save()
+
+    if "final" not in f:
+        prev = st.d["final"]
+        win_prev = prev["winner"]
+        cands = [dict(snapshot=win_prev, step=prev["winner_step"], g1_final=prev["g1_final"][win_prev])]
+        ok = [p for p in f["points"] if p["g1"].get("success") is not None]
+        ok.sort(key=lambda c: c["g1"]["success"], reverse=True)
+        for c in ok[:2]:
+            r = evaluate(args, pathlib.Path(c["snapshot"]), SCORE, 3, args.final_episodes,
+                         tag=f"_n{args.final_episodes}", argmax=AM)
+            cands.append(dict(c, g1_final=r))
+        cands.sort(key=lambda c: (c["g1_final"].get("success") or 0.0), reverse=True)
+        win = cands[0]
+        wdir = pathlib.Path(win["snapshot"])
+        f["final"] = dict(winner=str(wdir), winner_step=win["step"], new=win["snapshot"] != win_prev,
+                          g1_final={c["snapshot"]: c["g1_final"] for c in cands})
+        if f["final"]["new"]:
+            f["final"].update(gs_3lap=evaluate(args, wdir, STRESS, 3, E, tag=tag, argmax=AM),
+                              g1_3lap_other=evaluate(args, wdir, SCORE, 3, E, tag=tag, argmax=not AM))
+            if SCORE != TASK:
+                f["final"]["g1_full"] = evaluate(args, wdir, TASK, 3, E, tag=tag, argmax=AM)
+        st.save()
+        best = logdir / "snapshots" / "best_finish"
+        best.parent.mkdir(parents=True, exist_ok=True)
+        if best.is_symlink() or best.exists():
+            best.unlink()
+        if not args.dry_run:
+            best.symlink_to(wdir.resolve())
+        write_finish_report(logdir, st, args)
+        st.note(f"done C. winner {wdir} (snapshots/best_finish); report: FINISH_REPORT.md")
+    return 0
+
+
+def write_finish_report(logdir: pathlib.Path, st: State, args):
+    d, f = st.d, st.d["finish"]
+    S = d.get("score_stage", TASK)
+    am, other = ("argmax latents", "sampled latents") if d.get("argmax") else ("sampled latents", "argmax latents")
+    lines = ["# Stage C (lr 2e-6, actent 3e-5) after the run's own final", "",
+             f"continued from step {f['start']:,} (the run's last checkpoint), trained on {d.get('train_stage')}, "
+             f"scored on {S} with {am}", f"flags: `{f.get('flags', '')}`", "",
+             f"## Every point ({args.eval_episodes} flights each, {S} 3 laps, seed {args.eval_seed})", "",
+             f"| step | {S} |", "|---|---|"]
+    for p in d["points"]:
+        lines.append(f"| {p['step']:,} (lr 1e-5) | {fmt(p['g1'])} |")
+    for p in f["points"]:
+        lines.append(f"| {p['step']:,} (C) | {fmt(p['g1'])} |")
+    if f.get("stopped"):
+        lines.append(f"\nstopped {f['stopped']}")
+    fin = f["final"]
+    lines += ["", "## Final", "",
+              f"winner: `{fin['winner']}` (step {fin['winner_step']:,}; snapshots/best_finish)"
+              + ("" if fin["new"] else " -- the run's own winner stays best"), ""]
+    for snap, r in fin["g1_final"].items():
+        lines.append(f"- {S} 3 laps, {r.get('episodes')} flights, {snap}: {fmt(r)}")
+    if fin["new"]:
+        lines += [f"- {STRESS} 3 laps (stress, airmode off): {fmt(fin['gs_3lap'])}",
+                  f"- {S} 3 laps, {other}: {fmt(fin['g1_3lap_other'])}"]
+        if fin.get("g1_full"):
+            lines.append(f"- {TASK} 3 laps (image delay 4-8), {am}: {fmt(fin['g1_full'])}")
+    lines += ["", "Fly it only with AIRMODE off on the FC (`feature -AIRMODE`, no AIR mode on a switch).",
+              "Deploy with the usual export (deploy/export_policy.py) from snapshots/best_finish.", ""]
+    (logdir / "FINISH_REPORT.md").write_text("\n".join(lines))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", type=pathlib.Path, help="16M snapshot (first start only)")
@@ -101,6 +227,8 @@ def main() -> int:
     ap.add_argument("--score-stage", default=TASK, choices=[TASK, "g1r"], help="stage every point is scored on")
     ap.add_argument("--argmax", action="store_true", help="score with argmax latents")
     ap.add_argument("--until", type=float, default=POINTS[-1], help="last point (steps)")
+    ap.add_argument("--finish", action="store_true",
+                    help="continue a finished run with stage C's settings to --until (module docstring)")
     ap.add_argument("--dry-run", action="store_true")
     args, extra = ap.parse_known_args()
     if not MAIN.exists() and not args.dry_run:
@@ -113,6 +241,8 @@ def main() -> int:
         if st.d.setdefault(k, v) != v:
             sys.exit(f"{logdir} was started with {k}={st.d[k]}; resume it with the same option")
     st.save()
+    if args.finish:
+        return finish(args, extra, logdir, st)
     sc, E, tag, AM = args.steps_scale, args.eval_episodes, f"_n{args.eval_episodes}", args.argmax
     TRAIN, SCORE = args.train_stage, args.score_stage
 

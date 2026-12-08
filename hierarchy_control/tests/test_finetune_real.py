@@ -438,3 +438,52 @@ def test_delay_stages():
     assert drop(h2) == drop(h1) and h2["img_delay"] == (5, 7) and h1["img_delay"] == (4, 8)
     assert drop(g1r) == drop(g1) and g1r["img_delay"] == (5, 7)
     assert tasks.make_config("h2_team44up").img_delay == (5, 7)
+
+
+def test_finish_points_and_stop_rule():
+    """Stage C after a finished run: points every 0.25M, phase 3's lr / entropy, the same stop rule
+    with the run's own best counted."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+    import finetune_airoff as F
+    assert F.finish_points(2.7e6, 3.95e6) == [2.95e6, 3.2e6, 3.45e6, 3.7e6, 3.95e6]
+    assert F.finish_points(2.7e6, 2.7e6) == []
+    assert F.finish_should_stop([0.5], 0.7) is None                   # one point is not a trend
+    assert F.finish_should_stop([0.5, 0.54], 0.72) is not None        # both 15+ below the run's best
+    assert F.finish_should_stop([0.5, 0.6], 0.72) is None
+    assert F.finish_should_stop([0.8, 0.6, 0.62], 0.7) is not None    # a new best counts too
+    assert F.finish_should_stop([0.5, None], 0.72) is None
+    c = F.FLAGS_C
+    assert c[c.index("--agent.opt.lr") + 1] == "2e-6" and c[c.index("--agent.imag_loss.actent") + 1] == "3e-5"
+    assert c[c.index("--agent.imag_loss.actsmooth") + 1] == "0.02"     # smoothness as the run (one change)
+
+
+def test_finish_dry_run(tmp_path, monkeypatch):
+    """--finish on a finished run: C segments scored, the best two re-flown against the run's winner,
+    the run's own results left as they were."""
+    import json
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+    import finetune_airoff as F
+    run = tmp_path / "run"
+    (run / "ckpt").mkdir(parents=True)
+    (run / "ckpt" / "latest").write_text("x")
+    win = str(run / "snapshots" / "step_000001700000")
+    state = dict(done=["prefill"], evals={}, c=[], notes=[], train_stage="h2", argmax=True, score_stage="g1r",
+                 points=[dict(snapshot=win, step=1700000, g1=dict(success=0.69)),
+                         dict(snapshot="s27", step=2700000, g1=dict(success=0.72))],
+                 final=dict(winner=win, winner_step=1700000, g1_final={win: dict(success=0.677, episodes=300)}))
+    (run / "finetune_real.json").write_text(json.dumps(state))
+    monkeypatch.setattr(sys, "argv", ["finetune_airoff.py", "--logdir", str(run), "--train-stage", "h2",
+                                      "--score-stage", "g1r", "--argmax", "--finish", "--until", "3.2e6", "--dry-run"])
+    assert F.main() == 0
+    d = json.loads((run / "finetune_real.json").read_text())
+    assert [p["step"] for p in d["finish"]["points"]] == [2950000, 3200000]
+    assert d["finish"]["start"] == 2700000
+    fin = d["finish"]["final"]
+    assert fin["winner"] == win and fin["new"] is False               # dry scores (50%) lose to 67.7%
+    assert (run / "FINISH_REPORT.md").exists()
+    assert d["final"] == state["final"] and d["points"] == state["points"]
+    # a different option than the run was started with is refused
+    monkeypatch.setattr(sys, "argv", ["finetune_airoff.py", "--logdir", str(run), "--train-stage", "h1",
+                                      "--score-stage", "g1r", "--argmax", "--finish", "--dry-run"])
+    with pytest.raises(SystemExit):
+        F.main()
