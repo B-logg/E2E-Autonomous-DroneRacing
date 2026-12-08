@@ -361,6 +361,36 @@ def airmode_thrust(u, alpha, v, p: CtbaParams):
     return jnp.mean(thrust_static(c, v, p.thrust_scale, p.thrust_top))
 
 
+def noair_thrust(u, alpha, v, p: CtbaParams):
+    """Betaflight's mixer with AIRMODE off (2026-12-08) for roll/pitch acceleration `alpha`
+    (rad/s^2, FRD) at throttle u: (collective specific thrust in m/s^2, achieved / asked torque for
+    roll and pitch).  mixer.c (BF 4.4, applyMixerAdjustment) adds the mix to the throttle without
+    moving it below half throttle and clips each motor to [0, 1]; at low throttle the motors that
+    should slow down cannot, so the airframe keeps thrust and part of the torque is lost.  The mix
+    is the one `airmode_thrust` uses (motor layout, inertias, linearized slope) at full strength,
+    whatever air_gain says; where nothing clips the two agree.  scripts/diag_noair.py measured what
+    the plain map (air_gain 0) hides: the delay run's 1.7M agent 67.7% -> 55.3% on g1r (300 flights)."""
+    px, py = jnp.asarray(MOTOR_PX), jnp.asarray(MOTOR_PY)
+    tq = jnp.stack([p.j_roll * alpha[0], p.j_pitch * alpha[1]])                  # N m asked
+    d_t = -py * tq[0] / (4.0 * MOTOR_Y ** 2) + px * tq[1] / (4.0 * MOTOR_X ** 2)  # N per motor
+    uc = jnp.clip(u, 0.0, 1.0)
+    ue, d = uc, jnp.zeros(4)
+    for _ in range(3):      # the slope depends on the operating point the shift (above half) moves
+        slope = MASS / 4.0 * thrust_slope(jnp.clip(ue, 0.0, 1.0), v, p.thrust_scale, p.thrust_top)
+        d = d_t / jnp.maximum(slope, 1e-3)
+        rng = d.max() - d.min()
+        over = rng > 1.0
+        d = jnp.where(over, d / jnp.maximum(rng, 1e-6), d)
+        ue = jnp.where(~over & (uc > 0.5), jnp.clip(uc, -d.min(), 1.0 - d.max()), uc)
+    c = jnp.clip(ue + d, 0.0, 1.0)
+    a = thrust_static(c, v, p.thrust_scale, p.thrust_top)                       # m/s^2 per motor share
+    f = MASS / 4.0 * a                                                           # N per motor
+    got = jnp.stack([jnp.sum(-py * f), jnp.sum(px * f)])                         # N m produced
+    asked = jnp.abs(tq) > 1e-7
+    ratio = jnp.where(asked, jnp.clip(got / jnp.where(asked, tq, 1.0), 0.0, 1.0), 1.0)
+    return jnp.mean(a), ratio
+
+
 def battery_voltage(p: CtbaParams, a_thrust):
     """Loaded voltage: open circuit less the IR drop at the current thrust."""
     i = p.i_hover * jnp.power(jnp.maximum(a_thrust, 0.0) / GRAVITY, 1.5)

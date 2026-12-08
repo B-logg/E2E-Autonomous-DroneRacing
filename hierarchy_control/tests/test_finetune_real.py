@@ -12,7 +12,7 @@ import pytest
 from ctba import env as E, params as P, plant, tasks
 
 DATA = pathlib.Path(__file__).resolve().parent / "fixtures" / "flight2_20261202.npz"
-FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3", "g1", "gs", "h1", "h2", "g1r")
+FT_STAGES = ("f1", "f2", "fe", "fs", "r1", "r2", "r3", "g1", "gs", "h1", "h2", "g1r", "h3", "g1rn", "gsn")
 
 
 # ------------------------------------------------------------------ parameters and thrust
@@ -485,5 +485,49 @@ def test_finish_dry_run(tmp_path, monkeypatch):
     # a different option than the run was started with is refused
     monkeypatch.setattr(sys, "argv", ["finetune_airoff.py", "--logdir", str(run), "--train-stage", "h1",
                                       "--score-stage", "g1r", "--argmax", "--finish", "--dry-run"])
+    with pytest.raises(SystemExit):
+        F.main()
+
+
+def test_noair_stages():
+    """h3 / g1rn / gsn = h2 / g1r / gs with Betaflight's AIRMODE-off mixer; nothing else changes."""
+    for new, old in (("h3", "h2"), ("g1rn", "g1r"), ("gsn", "gs")):
+        a, b = tasks.STAGES[new], tasks.STAGES[old]
+        assert {k: v for k, v in a.items() if k != "noair_mix"} == b and a["noair_mix"] is True
+        assert tasks.make_config(f"{new}_team44up").noair_mix is True
+        assert tasks.make_config(f"{old}_team44up").noair_mix is False
+
+
+def test_noair_dry_run(tmp_path, monkeypatch):
+    """--noair: trained on h3 from where another continuation stopped, scored on g1rn; the run's winner is
+    re-flown on g1rn in the final; --finish and --noair together are refused."""
+    import json
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+    import finetune_airoff as F
+    run = tmp_path / "run"
+    (run / "ckpt").mkdir(parents=True)
+    (run / "ckpt" / "latest").write_text("x")
+    win = str(run / "snapshots" / "step_000001700000")
+    state = dict(done=["prefill"], evals={}, c=[], notes=[], train_stage="h2", argmax=True, score_stage="g1r",
+                 points=[dict(snapshot=win, step=1700000, g1=dict(success=0.69)),
+                         dict(snapshot="s27", step=2700000, g1=dict(success=0.72))],
+                 final=dict(winner=win, winner_step=1700000, g1_final={win: dict(success=0.677, episodes=300)}),
+                 finish=dict(points=[dict(snapshot="c295", step=2950000, g1=dict(success=0.7))], start=2700000))
+    (run / "finetune_real.json").write_text(json.dumps(state))
+    calls = []
+    monkeypatch.setattr(F, "train_segment", lambda a, e, l, task, steps, flags, first: calls.append((task, steps, flags)) or 0)
+    monkeypatch.setattr(F, "evaluate", lambda a, t, stage, laps, n, tag="", argmax=False:
+                        calls.append(("eval", stage, n)) or dict(success=0.5, episodes=n))
+    base = ["finetune_airoff.py", "--logdir", str(run), "--train-stage", "h2", "--score-stage", "g1r", "--argmax"]
+    monkeypatch.setattr(sys, "argv", base + ["--noair", "--until", "3.45e6", "--dry-run"])
+    assert F.main() == 0
+    d = json.loads((run / "finetune_real.json").read_text())
+    assert d["noair"]["start"] == 2950000 and [p["step"] for p in d["noair"]["points"]] == [3200000, 3450000]
+    trains = [c for c in calls if c[0] != "eval"]
+    assert all(c[0] == "h3" and c[2] == F.FLAGS for c in trains)
+    evals = [c for c in calls if c[0] == "eval"]
+    assert evals[:2] == [("eval", "g1rn", 100)] * 2 and ("eval", "g1rn", 300) in evals   # the winner re-flown
+    assert (run / "NOAIR_REPORT.md").exists() and d["final"] == state["final"] and d["finish"] == state["finish"]
+    monkeypatch.setattr(sys, "argv", base + ["--noair", "--finish", "--dry-run"])
     with pytest.raises(SystemExit):
         F.main()

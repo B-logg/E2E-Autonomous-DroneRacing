@@ -38,6 +38,11 @@
 #                                    logdir/ctba-delay-*) from its last checkpoint with stage C's lr 2e-6 /
 #                                    actent 3e-5, scored every 0.25M to CTBA_FINISH_UNTIL (default 3.95e6),
 #                                    then its winner against the new best two.  -> FINISH_REPORT.md (~9 h).
+#   ./run.sh --finetune-noair [--ft-run <dir>]
+#                                    2026-12-08: continues the finished delay run from its last checkpoint
+#                                    on h3 (Betaflight's AIRMODE-off mixer, params.noair_thrust) at lr 1e-5,
+#                                    scored on g1rn every 0.25M to CTBA_NOAIR_UNTIL (default 3.95e6); the run's
+#                                    winner re-flown on g1rn in the final.  -> NOAIR_REPORT.md (~9 h).
 #   STOCHGAN_WEIGHTS=<G.npz> ./run.sh --finetune-stochgan <snapshot or run dir> [--ft-run <dir>]
 #                                    2M steps on StochGAN masks from that agent (scripts/finetune_stochgan.py),
 #                                    then 1/3-lap evaluations on clean (ce) and StochGAN (ceg) masks;
@@ -83,6 +88,7 @@ while [ $# -gt 0 ]; do
     --finetune-delay) MODE="delay"
       if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then FT_SRC="$2"; shift; fi ;;
     --finetune-finish) MODE="finish" ;;
+    --finetune-noair) MODE="noair" ;;
     --ft-run) FT_RUN="$2"; shift ;;
     *) EXTRA+=("$1") ;;
   esac
@@ -199,7 +205,7 @@ if [ "${MODE}" = "stochgan" ]; then
 fi
 
 # ---- real-flight fine-tune (scripts/finetune_real.py) and its ramp (scripts/finetune_ramp.py)
-if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ] || [ "${MODE}" = "airoff" ] || [ "${MODE}" = "floor" ] || [ "${MODE}" = "delay" ] || [ "${MODE}" = "finish" ]; then
+if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ] || [ "${MODE}" = "airoff" ] || [ "${MODE}" = "floor" ] || [ "${MODE}" = "delay" ] || [ "${MODE}" = "finish" ] || [ "${MODE}" = "noair" ]; then
   quick_setup
   if [ "${MODE}" = "real" ]; then
     FT_SCRIPT=finetune_real.py; FT_REPORT="FINAL_REPORT.md, finetune_real.json"
@@ -218,11 +224,17 @@ if [ "${MODE}" = "real" ] || [ "${MODE}" = "ramp" ] || [ "${MODE}" = "airoff" ] 
     RUN="${FT_RUN:-${LOGROOT}/ctba-floor-${TRACK}-$(date +%Y%m%d-%H%M%S)}"
     SRC_GLOB="${LOGROOT}/ctba-${TRACK}-*/snapshots/step_000016000000"
     FT_ARGS=(--train-stage h1 --argmax --until 2.7e6)
-  elif [ "${MODE}" = "finish" ]; then
-    FT_SCRIPT=finetune_airoff.py; FT_REPORT="FINISH_REPORT.md, finetune_real.json"
+  elif [ "${MODE}" = "finish" ] || [ "${MODE}" = "noair" ]; then
+    if [ "${MODE}" = "finish" ]; then FT_REPORT="FINISH_REPORT.md, finetune_real.json"
+    else FT_REPORT="NOAIR_REPORT.md, finetune_real.json"; fi
+    FT_SCRIPT=finetune_airoff.py
     RUN="${FT_RUN:-$(ls -dt "${LOGROOT}"/ctba-delay-"${TRACK}"-* 2>/dev/null | head -1)}"
     { [ -n "${RUN}" ] && [ -e "${RUN}/ckpt/latest" ]; } || die "no finished delay run to continue (pass --ft-run <dir>)"
-    FT_ARGS=(--train-stage h2 --score-stage g1r --argmax --finish --until "${CTBA_FINISH_UNTIL:-3.95e6}")
+    if [ "${MODE}" = "finish" ]; then
+      FT_ARGS=(--train-stage h2 --score-stage g1r --argmax --finish --until "${CTBA_FINISH_UNTIL:-3.95e6}")
+    else
+      FT_ARGS=(--train-stage h2 --score-stage g1r --argmax --noair --until "${CTBA_NOAIR_UNTIL:-3.95e6}")
+    fi
   else
     FT_SCRIPT=finetune_airoff.py; FT_REPORT="AIROFF_REPORT.md, finetune_real.json"
     RUN="${FT_RUN:-${LOGROOT}/ctba-delay-${TRACK}-$(date +%Y%m%d-%H%M%S)}"

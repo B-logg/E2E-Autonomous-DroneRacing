@@ -108,7 +108,9 @@ def body_specific_force(s: State, p: P.CtbaParams) -> jax.Array:
     return jnp.stack([fx, fy, -a_eff])
 
 
-def _substep(s: State, i, cmd, p: P.CtbaParams, d: Disturbance) -> State:
+def _substep(s: State, i, cmd, p: P.CtbaParams, d: Disturbance, noair: bool = False) -> State:
+    """`noair` (a stage setting, static): Betaflight's mixer as it works with AIRMODE off
+    (params.noair_thrust) -- thrust kept and torque lost where the mix clips at low throttle."""
     # --- closed rate loop (first: the airmode mixer below needs this substep's acceleration)
     w, wd = s.omega_b, s.omega_d
     wn = 2 * jnp.pi * jnp.stack([p.fn_roll, p.fn_pitch])
@@ -120,7 +122,6 @@ def _substep(s: State, i, cmd, p: P.CtbaParams, d: Disturbance) -> State:
     wd_rp = wd[:2] + P.DT * wdd
     wd_y = (ref[2] - w[2]) / p.yaw_tau
     wd_new = jnp.clip(jnp.concatenate([wd_rp, wd_y[None]]), -alpha, alpha) + d.eps_m
-    w_new = w + P.DT * wd_new
 
     # --- thrust: which period's throttle is acting at this substep, after the delay; the
     # airmode mixer adds what the roll/pitch acceleration needs (params.airmode_thrust);
@@ -129,7 +130,12 @@ def _substep(s: State, i, cmd, p: P.CtbaParams, d: Disturbance) -> State:
     idx = jnp.where(t_back >= 0.0, 2, jnp.where(t_back >= -P.CONTROL_DT, 1, 0))
     u = s.thr_hist[idx]
     v_bat = P.battery_voltage(p, s.a_t)
-    a_tgt = P.airmode_thrust(u, wd_new, v_bat, p)
+    if noair:
+        a_tgt, ratio = P.noair_thrust(u, wd_new, v_bat, p)
+        wd_new = wd_new * jnp.concatenate([ratio, jnp.ones(1)])
+    else:
+        a_tgt = P.airmode_thrust(u, wd_new, v_bat, p)
+    w_new = w + P.DT * wd_new
     tau = jnp.where(a_tgt > s.a_t, p.thrust_tau, p.thrust_tau_dn)
     a_t = s.a_t + P.DT / tau * (a_tgt - s.a_t)
 
@@ -152,13 +158,13 @@ def _substep(s: State, i, cmd, p: P.CtbaParams, d: Disturbance) -> State:
                  acc_f=acc_f, thr_hist=s.thr_hist, q_est=s.q_est)
 
 
-def step_rates(s: State, throttle, rate_sp, p: P.CtbaParams, d: Disturbance) -> State:
+def step_rates(s: State, throttle, rate_sp, p: P.CtbaParams, d: Disturbance, noair: bool = False) -> State:
     """One control period with a rate setpoint held (the plant below the level loop);
     the FC estimate is not touched."""
     s = s._replace(thr_hist=jnp.concatenate([s.thr_hist[1:], jnp.reshape(throttle, (1,))]))
 
     def body(c, i):
-        c = _substep(c, i, rate_sp, p, d)
+        c = _substep(c, i, rate_sp, p, d, noair)
         return c, (c.omega_b, c.acc_f)
 
     out, (w, a) = jax.lax.scan(body, s, jnp.arange(P.SUBSTEPS))
@@ -174,13 +180,13 @@ def imu_reading(omega_b, acc_f, p: P.CtbaParams, n: ImuNoise):
 
 
 def step(s: State, throttle, att_cmd, yaw_rate_cmd, p: P.CtbaParams, d: Disturbance,
-         n: ImuNoise | None = None, grounded=False) -> State:
+         n: ImuNoise | None = None, grounded=False, noair: bool = False) -> State:
     """Advance one control period with (throttle, roll/pitch target, yaw-rate target) held.
     `grounded`: resting on the floor, the accelerometer reads 1 g up (the floor carries
-    the weight), which the estimator sees too."""
+    the weight), which the estimator sees too.  `noair`: see _substep."""
     n = ImuNoise.zero() if n is None else n
     sp = rate_setpoint(s, att_cmd, yaw_rate_cmd, p)
-    s, w_mean, a_mean = step_rates(s, throttle, sp, p, d)
+    s, w_mean, a_mean = step_rates(s, throttle, sp, p, d, noair)
     rest = quat_to_matrix(s.q).T @ jnp.array([0.0, 0.0, -1.0])
     a_mean = jnp.where(grounded, rest, a_mean)
     w_mean = jnp.where(grounded, 0.0, w_mean)

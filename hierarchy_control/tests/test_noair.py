@@ -90,3 +90,18 @@ def test_main_fails_when_the_patch_is_not_used(monkeypatch):
         assert D.main() == 1
     finally:
         plant._substep = orig
+
+
+def test_stage_flag_reaches_the_plant():
+    """plant._substep(noair=True) is the mixer: from zero throttle a hard roll keeps thrust there,
+    none on the plain map; nothing changes for the default."""
+    p = _p(air_gain=0.0)
+    s = plant.initial(jnp.zeros(3), jnp.array([1.0, 0.0, 0.0, 0.0]), jnp.zeros(3), 0.0, 0.0)
+    d = plant.Disturbance(jnp.zeros(3), jnp.zeros(3))
+    cmd = jnp.array([8.0, 0.0, 0.0])                       # rad/s roll rate asked from rest
+    a, b = s, s
+    for i in range(10):
+        a = plant._substep(a, i, cmd, p, d)
+        b = plant._substep(b, i, cmd, p, d, True)
+    assert float(a.a_t) == 0.0 and float(b.a_t) > 0.5
+    assert float(b.omega_b[0]) < float(a.omega_b[0])       # part of the roll torque is lost

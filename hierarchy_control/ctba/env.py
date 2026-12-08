@@ -306,7 +306,7 @@ def step(state: EnvState, action: jax.Array, ccfg: CtbaConfig):
                            acc=state.params.acc_sigma * jax.random.normal(kn[0], (3,)),
                            gyro=0.5 * state.params.gyro_sigma * jax.random.normal(kn[1], (3,)))
     s_next = plant.step(state.s, exec_cmd[0], exec_cmd[1:3], exec_cmd[3], state.params, dist,
-                        noise, grounded=state.grounded)
+                        noise, grounded=state.grounded, noair=ccfg.noair_mix)
     grounded, airborne, launch_crash = state.grounded, state.airborne, jnp.array(False)
     if cfg.launch is not None:
         s_next, grounded, airborne, launch_crash = SE._floor_contact(state, s_next, cfg)

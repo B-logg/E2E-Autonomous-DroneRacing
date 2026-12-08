@@ -136,6 +136,14 @@ STAGES["h1"] = dict(STAGES["g1"], train_fraction=0.4)
 IMG_DELAY_REAL = (5, 7)
 STAGES["h2"] = dict(STAGES["h1"], img_delay=IMG_DELAY_REAL)
 STAGES["g1r"] = dict(STAGES["g1"], img_delay=IMG_DELAY_REAL)
+# 2026-12-08: Betaflight's mixer as it works with AIRMODE off (params.noair_thrust).  The plain map
+# above (air_gain 0) gives no thrust at zero throttle and the full roll/pitch acceleration at any
+# throttle; the real mixer keeps thrust and loses torque where the mix clips.  The delay run's 1.7M
+# agent flew g1r 67.7% and the same 300 flights 55.3% with it (scripts/diag_noair.py), G1 crossed
+# higher (upper third 16% -> 24%).  h3 / g1rn / gsn = h2 / g1r / gs with that mixer.
+STAGES["h3"] = dict(STAGES["h2"], noair_mix=True)
+STAGES["g1rn"] = dict(STAGES["g1r"], noair_mix=True)
+STAGES["gsn"] = dict(STAGES["gs"], noair_mix=True)
 G3_INDEX = 2                # team44up: G1, G2, G3 (split-S bottom), G4
 
 # Per-step reward weights in skydreamer.track are per 90 Hz step; ours are 100 Hz.
@@ -156,6 +164,7 @@ class CtbaConfig(NamedTuple):
                                 # same filter must then run on the drone, adr_ros policy node)
     act_delay: tuple = P.ACTION_DELAY   # (lo, hi) control steps, drawn per episode
     img_delay: tuple = P.IMAGE_DELAY
+    noair_mix: bool = False             # Betaflight's mixer with AIRMODE off (plant._substep)
 
 
 def split(task: str) -> tuple[str, str]:
@@ -211,4 +220,5 @@ def make_config(task: str, image_size: int = 64, max_steps: int = 2000, camera: 
                       # opt-in output filter, fine-tune stages only (the curriculum's stages never had one)
                       act_lpf_hz=float(os.environ.get("CTBA_ACT_LPF_HZ", 0.0)) if "profile" in st else 0.0,
                       act_delay=tuple(st.get("act_delay", P.ACTION_DELAY)),
-                      img_delay=tuple(st.get("img_delay", P.IMAGE_DELAY)))
+                      img_delay=tuple(st.get("img_delay", P.IMAGE_DELAY)),
+                      noair_mix=bool(st.get("noair_mix", False)))

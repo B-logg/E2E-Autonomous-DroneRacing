@@ -140,7 +140,7 @@ def main() -> int:
     ap.add_argument("--laps", type=int, default=1)
     ap.add_argument("--seed", type=int, default=20000)
     ap.add_argument("--tag", default="")
-    ap.add_argument("--stage", default="ce", choices=["ce", "ceg", "fe", "fs", "f1", "f2", "r1", "r2", "r3", "g1", "gs", "h1", "h2", "g1r"],
+    ap.add_argument("--stage", default="ce", choices=["ce", "ceg", "fe", "fs", "f1", "f2", "r1", "r2", "r3", "g1", "gs", "h1", "h2", "g1r", "h3", "g1rn", "gsn"],
                     help="ce: rendered masks (the curriculum's test); ceg: the same through StochGAN; "
                          "fe / fs: the real-flight fine-tune's test / stress test; f1 / f2: its training stages")
     ap.add_argument("--argmax", action="store_true",
