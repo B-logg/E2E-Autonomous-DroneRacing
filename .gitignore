@@ -1,33 +1,97 @@
-.venv/
-.venv-*/
-third_party/
-logdir/
-checkpoints/
-data/
-__pycache__/
-*.pyc
-*.egg-info/
-.pytest_cache/
-paper.html
-ferede_rl/
+# ---------------------------------------------------------------------------
+# 1. local_only/ : everything that must never reach GitHub lives here
+#    (trained weights, training runs, datasets, flight recordings, CAD,
+#     presentations, papers, website work, teammate's repository)
+# ---------------------------------------------------------------------------
+/local_only/
 
-# Demonstrations and their renders: regenerate with `./run.sh --collect-demos`
-# (about four minutes of CPU) rather than carrying 280 MB of npz in the repo.
-demos/
+# ---------------------------------------------------------------------------
+# 2. Safety net: the same kinds of file are ignored wherever they are put
+# ---------------------------------------------------------------------------
+# weights and exported models
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.engine
+*.plan
+*.pkl
+*.npz
+*.npy
+ckpt/
+checkpoints/
+snapshots/
+# small reference recording the CTBA tests replay
+!ctba_hierarchical_control/tests/fixtures/*.npz
+
+# presentations, papers, documents
+*.ppt
+*.pptx
+*.key
+*.doc
+*.docx
+*.hwp
+*.hwpx
+*.pdf
+
+# keys and credentials
+.env
+.env.*
+*.pem
+*_key
+*_key.pub
+id_rsa*
+id_ed25519*
+
+# archives, raw recordings, videos, photos, CAD
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.db3
+*.bag
+*.bbl
+*.BFL*
+*.mp4
+*.mov
+*.MOV
+*.heic
+*.HEIC
+*.step
+*.stl
+drone_geometry/drone_image/
+
+# ---------------------------------------------------------------------------
+# 3. Generated while training, evaluating and analysing
+# ---------------------------------------------------------------------------
+logdir/
+demos*/
 expert_demo/
 expert_video_*/
-
-# ./run_compare.sh results (checkpoint copies included)
 compare/
-eval_7g/
+ablation_*/
+direct_motor_control/third_party
+ctba_hierarchical_control/system_identification/cache
+ctba_hierarchical_control/onboard_latency_benchmark/onnx/
+ctba_hierarchical_control/onboard_latency_benchmark/results/
+stochgan/mask_analysis/monitor_*.jpg
+stochgan/mask_analysis/bag_*.png
+data/
+*.log
 
-# CTBA hierarchy (hierarchy_control/): raw flight logs and their caches stay local
-hierarchy_control/manual_flight_logs/
-hierarchy_control/sysid/cache/
-hierarchy_control/logdir/
-hierarchy_control/demos*/
-# airframe: CAD exports and full-resolution photos stay local
-drone_geometry/*.step
-drone_geometry/*.zip
-drone_geometry/drone_image/
+# ---------------------------------------------------------------------------
+# 4. Environment, caches, editor and OS files
+# ---------------------------------------------------------------------------
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.claude/
+.vscode/
+.idea/
 .DS_Store

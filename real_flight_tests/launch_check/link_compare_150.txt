@@ -1,0 +1,4 @@
+gates per lap 4 max steps 2000 flights 150
+A train (100 Hz, no delay)                 1 lap  89.3% | 3 laps  71.3% | mean gates 9.9
+C no reflash: RC no ACK wait (62.5 Hz)     1 lap  74.7% | 3 laps  44.0% | mean gates 7.7
+D reflash interval 1 (100 Hz, 2 ms)        1 lap  85.3% | 3 laps  60.7% | mean gates 9.2

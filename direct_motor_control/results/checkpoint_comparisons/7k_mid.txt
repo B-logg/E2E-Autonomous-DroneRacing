@@ -1,0 +1,73 @@
+=== 3 laps ===
+              n  success          95% CI  swept/x    G1    G2    G3    G4  lap s  floor
+7k1.25M     400    27.0%         23%-32%     9.6%   4.7  19.7   7.0   6.7   5.13   1.94
+
+first failure (share of all flights)
+                diverged           gate  ground G1->G2  ground G2->G3  ground G3->G4  ground G4->G1         launch          swept           wall
+7k1.25M             0.5%           0.2%           0.2%           0.5%           2.0%           0.2%           6.2%          60.2%           2.8%
+
+=== 7k1.25M / evaluation_physical_3lap_s20000: 400 flights ===
+
+--- takeoff: 25 crashed on the floor (6.2%), 375 cleared it ---
+                     p10 / p50 / p90
+  max tilt [deg]     crashed  20.92 / 23.97 / 26.89   cleared  10.31 / 19.82 / 32.03
+  lowest tip [m]     crashed  -0.01 / -0.00 / -0.00   cleared     0.01 / 0.04 / 0.05
+  mean command       crashed     0.53 / 0.62 / 0.66   cleared     0.37 / 0.47 / 0.57
+  motor spread       crashed     0.51 / 0.61 / 0.69   cleared     0.36 / 0.44 / 0.51
+  steps to clear, cleared: 21 / 26 / 40
+  cleared flights whose tip came within 2 cm of the floor: 56 of 375
+  draws that separate crashed from cleared (rank-biserial, median crashed / cleared):
+    k_p2           +0.63   4.333e-05 / 3.767e-05
+    k_p3           -0.52   4.276e-05 / 4.848e-05
+    k_p1           +0.38   5.481e-05 / 4.911e-05
+    k_p4           -0.29   3.602e-05 / 3.816e-05
+    start_x_dev    -0.21   -0.03111 / 0.002318
+    k_hor          -0.20   6.931 / 7.363
+
+--- ground G1->G2: 1 flights (0.2%) ---
+  at the point of no return:  late 0  estimate 1  policy 0
+  how long before the crash [s]  0.08 / 0.08 / 0.08
+  altitude [m]                   0.32 / 0.32 / 0.32
+  sink [m/s, +down]              2.42 / 2.42 / 2.42
+  tilt [deg]                     9 / 9 / 9
+  mean motor command             0.17 / 0.17 / 0.17
+  decoded - true altitude [m]    0.90 / 0.90 / 0.90
+  thrust-to-weight               4.33 / 4.33 / 4.33
+  finishers' lowest point G1->G2 (324 passes):
+    lowest tip [m]  0.72 / 1.03 / 1.32   sink -0.86 / -0.18 / 0.28   command 0.20 / 0.36 / 0.54   decoded - true -0.13 / 0.02 / 0.21
+
+--- ground G2->G3: 2 flights (0.5%) ---
+  at the point of no return:  late 2  estimate 0  policy 0
+  how long before the crash [s]  0.20 / 0.22 / 0.24
+  altitude [m]                   0.85 / 0.97 / 1.09
+  sink [m/s, +down]              4.19 / 4.55 / 4.91
+  tilt [deg]                     64 / 66 / 68
+  mean motor command             0.81 / 0.82 / 0.83
+  decoded - true altitude [m]    0.20 / 0.29 / 0.38
+  thrust-to-weight               3.55 / 3.65 / 3.75
+  finishers' lowest point G2->G3 (324 passes):
+    lowest tip [m]  0.45 / 0.68 / 0.91   sink 0.16 / 0.84 / 1.67   command 0.47 / 0.59 / 0.73   decoded - true -0.06 / 0.07 / 0.18
+
+--- ground G3->G4: 8 flights (2.0%) ---
+  at the point of no return:  late 1  estimate 7  policy 0
+  how long before the crash [s]  0.03 / 0.13 / 0.16
+  altitude [m]                   0.23 / 0.33 / 0.67
+  sink [m/s, +down]              0.64 / 1.29 / 3.79
+  tilt [deg]                     27 / 49 / 61
+  mean motor command             0.47 / 0.60 / 0.73
+  decoded - true altitude [m]    0.17 / 0.28 / 0.43
+  thrust-to-weight               3.10 / 3.41 / 6.31
+  finishers' lowest point G3->G4 (324 passes):
+    lowest tip [m]  0.37 / 0.60 / 0.80   sink -0.69 / -0.15 / 0.32   command 0.41 / 0.56 / 0.73   decoded - true -0.12 / -0.01 / 0.12
+
+--- ground G4->G1: 1 flights (0.2%) ---
+  at the point of no return:  late 0  estimate 1  policy 0
+  how long before the crash [s]  0.07 / 0.07 / 0.07
+  altitude [m]                   0.37 / 0.37 / 0.37
+  sink [m/s, +down]              1.84 / 1.84 / 1.84
+  tilt [deg]                     50 / 50 / 50
+  mean motor command             0.40 / 0.40 / 0.40
+  decoded - true altitude [m]    0.92 / 0.92 / 0.92
+  thrust-to-weight               4.84 / 4.84 / 4.84
+  finishers' lowest point G4->G1 (216 passes):
+    lowest tip [m]  0.58 / 0.84 / 1.09   sink -0.44 / -0.00 / 0.56   command 0.33 / 0.53 / 0.72   decoded - true -0.11 / -0.01 / 0.13

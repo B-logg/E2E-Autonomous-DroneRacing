@@ -17,7 +17,7 @@ plt.rcParams["axes.unicode_minus"] = False
 
 HERE = Path(__file__).parent
 OUT = HERE / "track_team44up.png"
-STATES = HERE.parent / "stochgan_handoff/data/flight_states_7k2.78M_team44up.npz"
+STATES = HERE.parent / "local_only/stochgan/handoff_to_teammate/data/flight_states_7k2.78M_team44up.npz"
 
 OUTER, INNER = 1.5, 1.2
 STAND = 0.5

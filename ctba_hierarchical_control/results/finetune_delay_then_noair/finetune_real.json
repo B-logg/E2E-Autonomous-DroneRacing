@@ -1,0 +1,857 @@
+{
+  "done": [
+    "prefill"
+  ],
+  "evals": {},
+  "c": [],
+  "notes": [
+    "2026-12-07 18:45  reference hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000: g1r 3 laps 60.0%, |da| 0.056, G1 within +-0.15 m 79%",
+    "2026-12-07 18:45  segment prefill: h2 -> 200,000 steps (no updates)",
+    "2026-12-07 19:26  segment h2: -> 700,000 steps",
+    "2026-12-07 22:23  700,000: g1r 3 laps 54.0%, |da| 0.055, G1 within +-0.15 m 64%",
+    "2026-12-07 22:23  segment h2: -> 1,200,000 steps",
+    "2026-12-08 01:19  1,200,000: g1r 3 laps 55.0%, |da| 0.059, G1 within +-0.15 m 65%",
+    "2026-12-08 01:19  segment h2: -> 1,700,000 steps",
+    "2026-12-08 04:18  1,700,000: g1r 3 laps 69.0%, |da| 0.061, G1 within +-0.15 m 70%",
+    "2026-12-08 04:18  segment h2: -> 2,200,000 steps",
+    "2026-12-08 07:20  2,200,000: g1r 3 laps 58.0%, |da| 0.056, G1 within +-0.15 m 60%",
+    "2026-12-08 07:20  segment h2: -> 2,700,000 steps",
+    "2026-12-08 10:19  2,700,000: g1r 3 laps 72.0%, |da| 0.054, G1 within +-0.15 m 62%",
+    "2026-12-08 11:06  done. winner hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000 (snapshots/best); report: AIROFF_REPORT.md",
+    "2026-12-08 13:04  segment C h2 (lr 2e-6, actent 3e-5): -> 2,950,000 steps",
+    "2026-12-08 13:29  segment N h3 (AIRMODE-off mixer (params.noair_thrust), lr 1e-5): -> 2,950,000 steps",
+    "2026-12-08 15:11  N 2,950,000: g1rn 3 laps 50.0%, |da| 0.057, G1 within +-0.15 m 58%",
+    "2026-12-08 15:11  segment N h3 (AIRMODE-off mixer (params.noair_thrust), lr 1e-5): -> 3,200,000 steps",
+    "2026-12-08 16:54  N 3,200,000: g1rn 3 laps 61.0%, |da| 0.053, G1 within +-0.15 m 69%",
+    "2026-12-08 16:54  segment N h3 (AIRMODE-off mixer (params.noair_thrust), lr 1e-5): -> 3,450,000 steps",
+    "2026-12-08 18:37  N 3,450,000: g1rn 3 laps 54.0%, |da| 0.057, G1 within +-0.15 m 61%",
+    "2026-12-08 18:37  segment N h3 (AIRMODE-off mixer (params.noair_thrust), lr 1e-5): -> 3,700,000 steps",
+    "2026-12-08 20:20  N 3,700,000: g1rn 3 laps 44.0%, |da| 0.059, G1 within +-0.15 m 70%",
+    "2026-12-08 20:20  segment N h3 (AIRMODE-off mixer (params.noair_thrust), lr 1e-5): -> 3,950,000 steps",
+    "2026-12-08 21:21  done N. winner hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000 (snapshots/best_noair); report: NOAIR_REPORT.md"
+  ],
+  "points": [
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000000700000",
+      "step": 700000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000000700000",
+        "stage": "g1r",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": true,
+        "success": 0.54,
+        "sim_success": 0.54,
+        "causes": {
+          "hit a gate": 45,
+          "survived": 1
+        },
+        "phys": {
+          "G2": 1,
+          "G3": 1,
+          "G1": 3,
+          "G4": 1
+        },
+        "da": [
+          0.07207231275737286,
+          0.06057659935206175,
+          0.05248410001397133,
+          0.034222083576023576
+        ],
+        "da_mean": 0.05483877392485738,
+        "sat": [
+          0.08441844454215028,
+          0.1860791946596006,
+          0.06832235349672545,
+          0.11235120944003146
+        ],
+        "roll_flips_per_s": 4.213565150099059,
+        "g1_up_mean": 0.09357072591781616,
+        "g1_within_015": 0.64,
+        "vmax_p50": 4.928328037261963
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001200000",
+      "step": 1200000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001200000",
+        "stage": "g1r",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": true,
+        "success": 0.55,
+        "sim_success": 0.55,
+        "causes": {
+          "hit a gate": 37,
+          "survived": 8
+        },
+        "phys": {
+          "G3": 1
+        },
+        "da": [
+          0.07921808078885079,
+          0.06847312234342098,
+          0.054132867604494095,
+          0.03230478569865227
+        ],
+        "da_mean": 0.058532214108854536,
+        "sat": [
+          0.10415451927389668,
+          0.20222361252109208,
+          0.05979327380584758,
+          0.11349797261503905
+        ],
+        "roll_flips_per_s": 4.744511520351065,
+        "g1_up_mean": 0.09997235644947398,
+        "g1_within_015": 0.6464646464646465,
+        "vmax_p50": 4.800436973571777
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000",
+      "step": 1700000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000",
+        "stage": "g1r",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": true,
+        "success": 0.69,
+        "sim_success": 0.69,
+        "causes": {
+          "hit a gate": 28,
+          "survived": 3
+        },
+        "phys": {
+          "G1": 2
+        },
+        "da": [
+          0.0836788734048605,
+          0.07395233388990163,
+          0.053102381862699985,
+          0.031773866321891546
+        ],
+        "da_mean": 0.06062686386983841,
+        "sat": [
+          0.1072903283189122,
+          0.2670835306695642,
+          0.07133211445009709,
+          0.12221426758009982
+        ],
+        "roll_flips_per_s": 4.920454770577348,
+        "g1_up_mean": 0.0779270988702774,
+        "g1_within_015": 0.7,
+        "vmax_p50": 5.070578575134277
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000002200000",
+      "step": 2200000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000002200000",
+        "stage": "g1r",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": true,
+        "success": 0.58,
+        "sim_success": 0.58,
+        "causes": {
+          "hit a gate": 38,
+          "survived": 3,
+          "wall or ceiling": 1
+        },
+        "phys": {
+          "G2": 1,
+          "G1": 1
+        },
+        "da": [
+          0.0728065026178956,
+          0.06641146518290043,
+          0.050984348058700564,
+          0.03196670925244689
+        ],
+        "da_mean": 0.05554225627798587,
+        "sat": [
+          0.10362619354338146,
+          0.2409484851428279,
+          0.061675322533203396,
+          0.112319816659375
+        ],
+        "roll_flips_per_s": 4.470876646619115,
+        "g1_up_mean": 0.09786039109181877,
+        "g1_within_015": 0.5959595959595959,
+        "vmax_p50": 4.888643980026245
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000002700000",
+      "step": 2700000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000002700000",
+        "stage": "g1r",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": true,
+        "success": 0.72,
+        "sim_success": 0.72,
+        "causes": {
+          "survived": 8,
+          "hit a gate": 20
+        },
+        "phys": {
+          "G3": 1,
+          "G2": 1
+        },
+        "da": [
+          0.07073489803820848,
+          0.06443218570202588,
+          0.05020806238055229,
+          0.02987048592418432
+        ],
+        "da_mean": 0.05381140801124274,
+        "sat": [
+          0.09104927060168552,
+          0.20972783605559145,
+          0.05809339526489261,
+          0.10932966739180197
+        ],
+        "roll_flips_per_s": 4.491034755883728,
+        "g1_up_mean": 0.0955529499053955,
+        "g1_within_015": 0.62,
+        "vmax_p50": 4.8471763134002686
+      }
+    }
+  ],
+  "train_stage": "h2",
+  "argmax": true,
+  "score_stage": "g1r",
+  "source": "hierarchy_control/logdir/ctba-team44up-20261118-042813/snapshots/step_000016000000",
+  "ref_eval": {
+    "snapshot": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000",
+    "g1": {
+      "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000",
+      "stage": "g1r",
+      "laps": 3,
+      "episodes": 100,
+      "seed": 20000,
+      "argmax": true,
+      "success": 0.6,
+      "sim_success": 0.6,
+      "causes": {
+        "hit a gate": 31,
+        "survived": 8,
+        "wall or ceiling": 1
+      },
+      "phys": {},
+      "da": [
+        0.07640575859695672,
+        0.061506083235144615,
+        0.053584447987377645,
+        0.03233159923925996
+      ],
+      "da_mean": 0.05595697226468473,
+      "sat": [
+        0.09819686688690756,
+        0.16823875939063396,
+        0.09568783412121616,
+        0.07466512591918763
+      ],
+      "roll_flips_per_s": 4.25353386628694,
+      "g1_up_mean": 0.0477039771850663,
+      "g1_within_015": 0.7878787878787878,
+      "vmax_p50": 5.129804611206055
+    }
+  },
+  "final": {
+    "winner": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000",
+    "winner_step": 1700000,
+    "g1_final": {
+      "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000",
+        "stage": "g1r",
+        "laps": 3,
+        "episodes": 300,
+        "seed": 20000,
+        "argmax": true,
+        "success": 0.6766666666666666,
+        "sim_success": 0.6766666666666666,
+        "causes": {
+          "hit a gate": 91,
+          "survived": 4,
+          "hit the floor": 2
+        },
+        "phys": {
+          "G1": 2,
+          "G3": 1,
+          "G4": 1
+        },
+        "da": [
+          0.08259628699471554,
+          0.07333789752175411,
+          0.053259087825814885,
+          0.032228730246424676
+        ],
+        "da_mean": 0.0603555006471773,
+        "sat": [
+          0.1178062962961863,
+          0.2695928847949449,
+          0.07464602433615242,
+          0.12454776518444431
+        ],
+        "roll_flips_per_s": 4.7738434845749085,
+        "g1_up_mean": 0.060852192992332,
+        "g1_within_015": 0.6610738255033557,
+        "vmax_p50": 5.096561670303345
+      },
+      "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000002700000": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000002700000",
+        "stage": "g1r",
+        "laps": 3,
+        "episodes": 300,
+        "seed": 20000,
+        "argmax": true,
+        "success": 0.6266666666666667,
+        "sim_success": 0.6266666666666667,
+        "causes": {
+          "survived": 20,
+          "hit a gate": 92
+        },
+        "phys": {
+          "G3": 4,
+          "G2": 7,
+          "G4": 2,
+          "G1": 2
+        },
+        "da": [
+          0.07080738438914219,
+          0.06438026018440723,
+          0.05043130854144692,
+          0.030308732700844606
+        ],
+        "da_mean": 0.05398192145396024,
+        "sat": [
+          0.10502081559413863,
+          0.21569854932891,
+          0.057287713291527154,
+          0.10789041438508742
+        ],
+        "roll_flips_per_s": 4.428481574300248,
+        "g1_up_mean": 0.08279348809171368,
+        "g1_within_015": 0.6047297297297297,
+        "vmax_p50": 4.8254945278167725
+      }
+    },
+    "gs_3lap": {
+      "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000",
+      "stage": "gs",
+      "laps": 3,
+      "episodes": 100,
+      "seed": 20000,
+      "argmax": true,
+      "success": 0.52,
+      "sim_success": 0.52,
+      "causes": {
+        "hit a gate": 45,
+        "survived": 3
+      },
+      "phys": {},
+      "da": [
+        0.07636525362730026,
+        0.06920348938554526,
+        0.050425172038376334,
+        0.0313575785793364
+      ],
+      "da_mean": 0.05683787340763956,
+      "sat": [
+        0.1267684392256577,
+        0.24714384699163702,
+        0.06023762497706829,
+        0.1098074533870309
+      ],
+      "roll_flips_per_s": 4.609793250396043,
+      "g1_up_mean": 0.10360084414482117,
+      "g1_within_015": 0.61,
+      "vmax_p50": 4.82458233833313
+    },
+    "g1_3lap_other": {
+      "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000",
+      "stage": "g1r",
+      "laps": 3,
+      "episodes": 100,
+      "seed": 20000,
+      "argmax": false,
+      "success": 0.65,
+      "sim_success": 0.65,
+      "causes": {
+        "hit a gate": 34,
+        "hit the floor": 1
+      },
+      "phys": {
+        "G2": 1
+      },
+      "da": [
+        0.0655900152027607,
+        0.05723746929317713,
+        0.04328914698213339,
+        0.02701073443517089
+      ],
+      "da_mean": 0.04828184147831052,
+      "sat": [
+        0.09059298882954545,
+        0.25373021784391314,
+        0.07268958792133283,
+        0.11461516622508457
+      ],
+      "roll_flips_per_s": 3.8220798054627836,
+      "g1_up_mean": 0.0554692167224306,
+      "g1_within_015": 0.6363636363636364,
+      "vmax_p50": 5.019114017486572
+    },
+    "g1_full": {
+      "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000",
+      "stage": "g1",
+      "laps": 3,
+      "episodes": 100,
+      "seed": 20000,
+      "argmax": true,
+      "success": 0.6,
+      "sim_success": 0.6,
+      "causes": {
+        "hit a gate": 37,
+        "survived": 3
+      },
+      "phys": {
+        "G1": 3,
+        "G2": 2
+      },
+      "da": [
+        0.08483230516314506,
+        0.07472636811435222,
+        0.054035744834691285,
+        0.03231166584417224
+      ],
+      "da_mean": 0.061476520989090205,
+      "sat": [
+        0.11093090301096616,
+        0.2676943846346192,
+        0.07246291887074242,
+        0.11805329756645914
+      ],
+      "roll_flips_per_s": 4.987991905719384,
+      "g1_up_mean": 0.07988645151408032,
+      "g1_within_015": 0.7272727272727273,
+      "vmax_p50": 5.02118706703186
+    }
+  },
+  "finish": {
+    "points": [],
+    "start": 2700000,
+    "flags": "--batch_length 256 --agent.opt.lr 2e-6 --agent.imag_loss.actent 3e-5 --agent.imag_loss.actsmooth 0.02"
+  },
+  "noair": {
+    "points": [
+      {
+        "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000002950000",
+        "step": 2950000,
+        "g1": {
+          "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000002950000",
+          "stage": "g1rn",
+          "laps": 3,
+          "episodes": 100,
+          "seed": 20000,
+          "argmax": true,
+          "success": 0.5,
+          "sim_success": 0.5,
+          "causes": {
+            "hit a gate": 42,
+            "survived": 7,
+            "wall or ceiling": 1
+          },
+          "phys": {
+            "G1": 4,
+            "G2": 2,
+            "G4": 1
+          },
+          "da": [
+            0.07426461230963469,
+            0.06138906419277191,
+            0.05597707562148571,
+            0.03447981771081686
+          ],
+          "da_mean": 0.056527642458677294,
+          "sat": [
+            0.11857722559934097,
+            0.21277536928767432,
+            0.091497465814691,
+            0.10704018058326195
+          ],
+          "roll_flips_per_s": 4.23011392384144,
+          "g1_up_mean": 0.10349013732404125,
+          "g1_within_015": 0.5816326530612245,
+          "vmax_p50": 4.955099582672119
+        }
+      },
+      {
+        "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000",
+        "step": 3200000,
+        "g1": {
+          "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000",
+          "stage": "g1rn",
+          "laps": 3,
+          "episodes": 100,
+          "seed": 20000,
+          "argmax": true,
+          "success": 0.61,
+          "sim_success": 0.61,
+          "causes": {
+            "hit a gate": 28,
+            "survived": 9,
+            "hit the floor": 2
+          },
+          "phys": {
+            "G1": 3,
+            "G3": 1,
+            "G2": 1
+          },
+          "da": [
+            0.07027879398316145,
+            0.0598636768758297,
+            0.04968165099620819,
+            0.031271702256053684
+          ],
+          "da_mean": 0.052773956027813256,
+          "sat": [
+            0.10567471747612622,
+            0.21684750680006115,
+            0.08088834777290056,
+            0.10682827185863715
+          ],
+          "roll_flips_per_s": 4.166770914699842,
+          "g1_up_mean": 0.0699490022902586,
+          "g1_within_015": 0.6938775510204082,
+          "vmax_p50": 4.885005950927734
+        }
+      },
+      {
+        "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003450000",
+        "step": 3450000,
+        "g1": {
+          "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003450000",
+          "stage": "g1rn",
+          "laps": 3,
+          "episodes": 100,
+          "seed": 20000,
+          "argmax": true,
+          "success": 0.54,
+          "sim_success": 0.54,
+          "causes": {
+            "hit a gate": 40,
+            "survived": 6
+          },
+          "phys": {
+            "G2": 1
+          },
+          "da": [
+            0.07476711045950651,
+            0.06479191496968269,
+            0.05533465962857008,
+            0.03156571267172694
+          ],
+          "da_mean": 0.05661484943237156,
+          "sat": [
+            0.13821090828969426,
+            0.2108052958877257,
+            0.0823762418353299,
+            0.10427831353323379
+          ],
+          "roll_flips_per_s": 4.5991474508098875,
+          "g1_up_mean": 0.06252993822097778,
+          "g1_within_015": 0.61,
+          "vmax_p50": 4.802530527114868
+        }
+      },
+      {
+        "snapshot": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003700000",
+        "step": 3700000,
+        "g1": {
+          "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003700000",
+          "stage": "g1rn",
+          "laps": 3,
+          "episodes": 100,
+          "seed": 20000,
+          "argmax": true,
+          "success": 0.44,
+          "sim_success": 0.44,
+          "causes": {
+            "hit a gate": 52,
+            "survived": 3,
+            "hit the floor": 1
+          },
+          "phys": {
+            "G1": 2,
+            "G2": 1
+          },
+          "da": [
+            0.07466748587787152,
+            0.06906620502471923,
+            0.058851704597473145,
+            0.0335522049292922
+          ],
+          "da_mean": 0.05903440010733902,
+          "sat": [
+            0.1419489625380386,
+            0.22780174396539504,
+            0.08905995998219866,
+            0.10554327894832946
+          ],
+          "roll_flips_per_s": 4.5032409784356675,
+          "g1_up_mean": 0.018654232621192934,
+          "g1_within_015": 0.7,
+          "vmax_p50": 4.817126989364624
+        }
+      }
+    ],
+    "start": 2700000,
+    "flags": "--batch_length 256 --agent.opt.lr 1e-5 --agent.imag_loss.actent 1e-4 --agent.imag_loss.actsmooth 0.02",
+    "train": "h3",
+    "score": "g1rn",
+    "final": {
+      "winner": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000",
+      "winner_step": 3200000,
+      "new": true,
+      "g1_final": {
+        "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000": {
+          "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000",
+          "stage": "g1rn",
+          "laps": 3,
+          "episodes": 300,
+          "seed": 20000,
+          "argmax": true,
+          "success": 0.57,
+          "sim_success": 0.57,
+          "causes": {
+            "hit a gate": 106,
+            "survived": 18,
+            "hit the floor": 5
+          },
+          "phys": {
+            "G1": 5,
+            "G3": 2,
+            "G2": 2,
+            "G4": 4
+          },
+          "da": [
+            0.06903058167546988,
+            0.0591050906603535,
+            0.048681879304349425,
+            0.031246241995443902
+          ],
+          "da_mean": 0.052015948408904174,
+          "sat": [
+            0.11541571910598934,
+            0.21342687024581447,
+            0.07623165622759003,
+            0.10556241039543761
+          ],
+          "roll_flips_per_s": 4.100192644943341,
+          "g1_up_mean": 0.07891188208589849,
+          "g1_within_015": 0.6323024054982818,
+          "vmax_p50": 4.945167064666748
+        },
+        "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000": {
+          "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000001700000",
+          "stage": "g1rn",
+          "laps": 3,
+          "episodes": 300,
+          "seed": 20000,
+          "argmax": true,
+          "success": 0.5533333333333333,
+          "sim_success": 0.5533333333333333,
+          "causes": {
+            "hit a gate": 127,
+            "survived": 5,
+            "wall or ceiling": 1,
+            "hit the floor": 1
+          },
+          "phys": {
+            "G2": 4,
+            "G1": 5
+          },
+          "da": [
+            0.0802529143790404,
+            0.07002351528654496,
+            0.05208373870700598,
+            0.03263988842566808
+          ],
+          "da_mean": 0.058750014199564854,
+          "sat": [
+            0.13832680481698875,
+            0.2739087318823073,
+            0.08291548777587182,
+            0.11248291039577064
+          ],
+          "roll_flips_per_s": 4.609588764735109,
+          "g1_up_mean": 0.09806173918198566,
+          "g1_within_015": 0.5952380952380952,
+          "vmax_p50": 5.0701799392700195
+        },
+        "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003450000": {
+          "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003450000",
+          "stage": "g1rn",
+          "laps": 3,
+          "episodes": 300,
+          "seed": 20000,
+          "argmax": true,
+          "success": 0.55,
+          "sim_success": 0.55,
+          "causes": {
+            "hit a gate": 116,
+            "survived": 17,
+            "wall or ceiling": 1,
+            "hit the floor": 1
+          },
+          "phys": {
+            "G2": 2,
+            "G4": 2,
+            "G1": 2,
+            "G3": 1
+          },
+          "da": [
+            0.07356886389354865,
+            0.06348229240626097,
+            0.05316082246601581,
+            0.030798814855515957
+          ],
+          "da_mean": 0.05525269840533535,
+          "sat": [
+            0.14929808507054276,
+            0.20659861597040366,
+            0.07831047287573535,
+            0.10255383333635659
+          ],
+          "roll_flips_per_s": 4.474289444355998,
+          "g1_up_mean": 0.06436073315345635,
+          "g1_within_015": 0.6474576271186441,
+          "vmax_p50": 4.756033420562744
+        }
+      },
+      "gs_3lap": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000",
+        "stage": "gsn",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": true,
+        "success": 0.33,
+        "sim_success": 0.33,
+        "causes": {
+          "hit a gate": 64,
+          "hit the floor": 1,
+          "survived": 2
+        },
+        "phys": {
+          "G2": 2,
+          "G1": 1
+        },
+        "da": [
+          0.06221813600510359,
+          0.05691131960600614,
+          0.047685723323374986,
+          0.0317932502552867
+        ],
+        "da_mean": 0.049652107297442856,
+        "sat": [
+          0.14918877081115817,
+          0.22863548398893954,
+          0.08757652567798246,
+          0.09634325356386762
+        ],
+        "roll_flips_per_s": 3.8155119439605407,
+        "g1_up_mean": 0.13700967175619944,
+        "g1_within_015": 0.5054945054945055,
+        "vmax_p50": 4.8917787075042725
+      },
+      "g1_3lap_other": {
+        "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000",
+        "stage": "g1rn",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.62,
+        "sim_success": 0.62,
+        "causes": {
+          "hit the floor": 1,
+          "hit a gate": 34,
+          "survived": 3
+        },
+        "phys": {
+          "G2": 3,
+          "G1": 2
+        },
+        "da": [
+          0.058089239597320555,
+          0.050326802358031275,
+          0.041963746435940266,
+          0.027292448952794077
+        ],
+        "da_mean": 0.04441805933602154,
+        "sat": [
+          0.08689207635588737,
+          0.22921264713861064,
+          0.09519242643141132,
+          0.10899549319512819
+        ],
+        "roll_flips_per_s": 3.3587071326019005,
+        "g1_up_mean": 0.06349975292128746,
+        "g1_within_015": 0.6868686868686869,
+        "vmax_p50": 4.912463426589966
+      },
+      "g1_full": {
+        "stage": "g1r",
+        "r": {
+          "logdir": "hierarchy_control/logdir/ctba-delay-team44up-20261207-183731/snapshots/step_000003200000",
+          "stage": "g1r",
+          "laps": 3,
+          "episodes": 100,
+          "seed": 20000,
+          "argmax": true,
+          "success": 0.64,
+          "sim_success": 0.64,
+          "causes": {
+            "survived": 7,
+            "hit a gate": 27,
+            "hit the floor": 2
+          },
+          "phys": {
+            "G2": 2,
+            "G1": 2
+          },
+          "da": [
+            0.07101759921759367,
+            0.0618642208725214,
+            0.049236757680773735,
+            0.030405228827148675
+          ],
+          "da_mean": 0.05313095164950937,
+          "sat": [
+            0.09768672347946769,
+            0.2020458583508349,
+            0.06888086266940224,
+            0.10783646670698467
+          ],
+          "roll_flips_per_s": 4.400189004059814,
+          "g1_up_mean": 0.034768247243129845,
+          "g1_within_015": 0.696969696969697,
+          "vmax_p50": 4.886755704879761
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+
+=== inverted_loop ===
+episodes            100
+success rate        41.0%   (paper 100.0%)
+lap 1 [s]           2.27   (paper 3.37)
+laps 2+ [s]         2.47   (paper 3.25)
+max speed [m/s]     17.83   (paper 13.00)
+max accel [g]       10.09   (paper 6.00)
+mean gate error [m] 0.368
+min gate margin [m] 0.042
+
+--- all episodes, successful or not ---
+gates passed        mean 8.85   max 15
+  distribution      0:10  1:10  2:3  3:10  4:1  5:2  6:4  7:5  8:4  9:1  10:2  12:4  14:3  15:41
+flight time [s]     mean 7.61   median 8.34   min 0.24   max 15.88
+ended by            survived 41   hit a gate 37   hit the ground 22
+max speed [m/s]     mean 11.94   max 18.51
+max accel [g]       mean 5.91   max 10.77
+gate error [m]      mean 0.394   max 4.796
+gate margin [m]     min -3.795
+
+--- world model: decoded state vs ground truth [m, m/s] ---
+decode err p_w      whole flight 0.238   first 20 steps 0.346
+decode err v_w      whole flight 1.060   first 20 steps 0.530

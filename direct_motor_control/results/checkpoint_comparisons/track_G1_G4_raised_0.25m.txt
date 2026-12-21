@@ -1,0 +1,111 @@
+=== 1 lap ===
+           n  success          95% CI  swept/x    G1    G2    G3    G4  lap s  floor
+7f3M     400    55.8%         51%-61%    12.0%  13.8  14.3   7.9  11.6   4.84   1.16
+
+first failure (share of all flights)
+                 gate  ground G2->G3  ground G3->G4         launch          swept           wall
+7f3M             0.5%           1.8%           2.5%           2.5%          36.2%           0.8%
+
+=== 3 laps ===
+           n  success          95% CI  swept/x    G1    G2    G3    G4  lap s  floor
+7f3M     400    16.8%         13%-21%    12.0%  10.2  15.7   8.3  13.9   4.81   3.20
+
+first failure (share of all flights)
+                 gate  ground G2->G3  ground G3->G4  ground G4->G1         launch          swept           wall
+7f3M             3.5%           2.8%           3.5%           0.5%           2.0%          69.8%           1.2%
+
+=== 7f3M / evaluation_hw_team14up_physical_1lap_s20000: 400 flights ===
+
+--- takeoff: 10 crashed on the floor (2.5%), 390 cleared it ---
+                     p10 / p50 / p90
+  max tilt [deg]     crashed  20.27 / 24.49 / 27.97   cleared  12.66 / 20.90 / 31.94
+  lowest tip [m]     crashed  -0.01 / -0.00 / -0.00   cleared     0.02 / 0.04 / 0.05
+  mean command       crashed     0.52 / 0.62 / 0.65   cleared     0.39 / 0.49 / 0.62
+  motor spread       crashed     0.53 / 0.65 / 0.68   cleared     0.43 / 0.51 / 0.60
+  steps to clear, cleared: 21 / 26 / 33
+  cleared flights whose tip came within 2 cm of the floor: 37 of 390
+  draws that separate crashed from cleared (rank-biserial, median crashed / cleared):
+    k_w            -0.40   9.367e-07 / 1.04e-06
+    twr            -0.38   2.967 / 3.961
+    tau            +0.37   0.03191 / 0.0295
+    J_x            -0.33   -0.9551 / -0.8931
+    k_angle        +0.32   3.474 / 3.14
+    k_y2           +0.30   0.01704 / 0.01517
+
+--- ground G2->G3: 7 flights (1.8%) ---
+  at the point of no return:  late 6  estimate 1  policy 0
+  how long before the crash [s]  0.18 / 0.23 / 0.30
+  altitude [m]                   0.61 / 0.86 / 1.41
+  sink [m/s, +down]              3.00 / 3.24 / 6.10
+  tilt [deg]                     52 / 58 / 89
+  mean motor command             0.80 / 0.84 / 0.90
+  decoded - true altitude [m]    0.06 / 0.18 / 0.27
+  thrust-to-weight               2.51 / 3.38 / 4.35
+  finishers' lowest point G2->G3 (223 passes):
+    lowest tip [m]  0.44 / 0.69 / 0.99   sink -0.37 / 0.59 / 1.23   command 0.52 / 0.66 / 0.80   decoded - true -0.15 / 0.01 / 0.13
+
+--- ground G3->G4: 10 flights (2.5%) ---
+  at the point of no return:  late 2  estimate 7  policy 1
+  how long before the crash [s]  0.02 / 0.06 / 0.13
+  altitude [m]                   0.16 / 0.29 / 0.54
+  sink [m/s, +down]              0.78 / 1.11 / 2.21
+  tilt [deg]                     13 / 47 / 91
+  mean motor command             0.12 / 0.64 / 0.87
+  decoded - true altitude [m]    -0.04 / 0.27 / 0.70
+  thrust-to-weight               2.86 / 3.64 / 5.50
+  finishers' lowest point G3->G4 (223 passes):
+    lowest tip [m]  0.37 / 0.61 / 0.89   sink -1.01 / -0.28 / 0.41   command 0.42 / 0.58 / 0.79   decoded - true -0.31 / -0.06 / 0.10
+
+=== 7f3M / evaluation_hw_team14up_physical_3lap_s20000: 400 flights ===
+
+--- takeoff: 8 crashed on the floor (2.0%), 392 cleared it ---
+                     p10 / p50 / p90
+  max tilt [deg]     crashed  19.83 / 22.11 / 24.90   cleared  12.61 / 21.32 / 32.49
+  lowest tip [m]     crashed  -0.01 / -0.00 / -0.00   cleared     0.02 / 0.04 / 0.05
+  mean command       crashed     0.57 / 0.63 / 0.66   cleared     0.39 / 0.49 / 0.61
+  motor spread       crashed     0.53 / 0.61 / 0.65   cleared     0.43 / 0.51 / 0.60
+  steps to clear, cleared: 21 / 26 / 33
+  cleared flights whose tip came within 2 cm of the floor: 32 of 392
+  draws that separate crashed from cleared (rank-biserial, median crashed / cleared):
+    k_w            -0.51   9.209e-07 / 1.039e-06
+    twr            -0.48   2.732 / 3.961
+    k              +0.36   0.5256 / 0.4948
+    w_max          -0.35   2726 / 3105
+    k_q1           +0.32   2.262e-05 / 2.087e-05
+    k_x2           +0.31   0.004265 / 0.004023
+
+--- ground G2->G3: 11 flights (2.8%) ---
+  at the point of no return:  late 6  estimate 3  policy 2
+  how long before the crash [s]  0.12 / 0.20 / 0.27
+  altitude [m]                   0.74 / 0.94 / 1.30
+  sink [m/s, +down]              3.14 / 4.85 / 5.94
+  tilt [deg]                     55 / 65 / 102
+  mean motor command             0.73 / 0.81 / 0.88
+  decoded - true altitude [m]    0.02 / 0.12 / 0.65
+  thrust-to-weight               3.17 / 3.85 / 5.55
+  finishers' lowest point G2->G3 (201 passes):
+    lowest tip [m]  0.46 / 0.67 / 0.95   sink -0.44 / 0.38 / 1.21   command 0.51 / 0.63 / 0.81   decoded - true -0.17 / -0.01 / 0.16
+
+--- ground G3->G4: 14 flights (3.5%) ---
+  at the point of no return:  late 2  estimate 11  policy 1
+  how long before the crash [s]  0.03 / 0.10 / 0.15
+  altitude [m]                   0.27 / 0.42 / 0.53
+  sink [m/s, +down]              0.69 / 1.90 / 2.51
+  tilt [deg]                     34 / 60 / 85
+  mean motor command             0.19 / 0.45 / 0.82
+  decoded - true altitude [m]    0.14 / 0.30 / 0.63
+  thrust-to-weight               2.98 / 3.68 / 4.47
+  finishers' lowest point G3->G4 (201 passes):
+    lowest tip [m]  0.36 / 0.62 / 0.91   sink -1.07 / -0.35 / 0.28   command 0.43 / 0.56 / 0.78   decoded - true -0.31 / -0.07 / 0.10
+
+--- ground G4->G1: 2 flights (0.5%) ---
+  at the point of no return:  late 1  estimate 0  policy 1
+  how long before the crash [s]  0.03 / 0.06 / 0.08
+  altitude [m]                   0.21 / 0.30 / 0.40
+  sink [m/s, +down]              0.74 / 1.44 / 2.13
+  tilt [deg]                     19 / 33 / 46
+  mean motor command             0.70 / 0.78 / 0.87
+  decoded - true altitude [m]    -0.17 / -0.06 / 0.06
+  thrust-to-weight               2.98 / 3.64 / 4.30
+  finishers' lowest point G4->G1 (134 passes):
+    lowest tip [m]  0.43 / 0.66 / 0.91   sink -0.22 / 0.12 / 0.69   command 0.33 / 0.63 / 0.84   decoded - true -0.34 / -0.22 / -0.14

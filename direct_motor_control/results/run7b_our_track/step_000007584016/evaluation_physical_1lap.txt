@@ -1,0 +1,34 @@
+
+=== hw_team ===
+protocol            physical
+episodes            100
+success rate        38.0%
+lap 1 [s]           4.66
+laps 2+ [s]         n/a
+max speed [m/s]     8.48
+max accel [g]       4.56
+mean gate error [m] 0.209
+min gate margin [m] 2.489
+
+--- by thrust-to-weight of the airframe ---
+  TWR 0-3.5    n=30   success 30.0%   gates  3.07   ground deaths before gate 1: 0
+  TWR 3.5-4.5  n=33   success 33.3%   gates  3.30   ground deaths before gate 1: 2
+  TWR 4.5-5.5  n=21   success 61.9%   gates  3.67   ground deaths before gate 1: 1
+  TWR 5.5-7    n=16   success 31.2%   gates  3.50   ground deaths before gate 1: 0
+sim-only success    59.0%   (no swept-footprint check)
+swept-check fails   28   of which sim-clean 21   by gate {0: 2, 1: 1, 2: 12, 3: 13}
+worst point offset  p50 0.348   p90 0.625   p99 1.351   (opening half-width 0.6)
+
+--- all episodes, successful or not ---
+gates passed        mean 3.34   max 4
+  distribution      0:3  1:2  2:12  3:24  4:59
+flight time [s]     mean 4.15   median 4.32   min 0.17   max 6.46
+ended by            survived 59   hit the ground 37   hit a wall or the ceiling 4
+max speed [m/s]     mean 6.42   max 9.03
+max accel [g]       mean 3.10   max 4.57
+gate error [m]      mean 0.265   max 1.539
+gate margin [m]     min 1.707
+
+--- world model: decoded state vs ground truth [m, m/s] ---
+decode err p_w      whole flight 0.289   first 20 steps 0.366
+decode err v_w      whole flight 0.806   first 20 steps 0.293

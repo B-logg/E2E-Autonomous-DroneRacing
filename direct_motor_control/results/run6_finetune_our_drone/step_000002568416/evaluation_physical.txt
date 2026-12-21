@@ -1,0 +1,34 @@
+
+=== hw_inverted_loop ===
+protocol            physical
+episodes            100
+success rate        23.0%
+lap 1 [s]           2.36
+laps 2+ [s]         2.68
+max speed [m/s]     13.64
+max accel [g]       6.32
+mean gate error [m] 0.326
+min gate margin [m] 2.186
+
+--- by thrust-to-weight of the airframe ---
+  TWR 0-3.5    n=30   success 0.0%   gates  5.03   ground deaths before gate 1: 4
+  TWR 3.5-4.5  n=33   success 24.2%   gates  8.42   ground deaths before gate 1: 10
+  TWR 4.5-5.5  n=21   success 42.9%   gates 10.05   ground deaths before gate 1: 4
+  TWR 5.5-7    n=16   success 37.5%   gates 10.75   ground deaths before gate 1: 3
+sim-only success    40.0%   (no swept-footprint check)
+swept-check fails   27   of which sim-clean 17   by gate {0: 14, 1: 2, 2: 11}
+worst point offset  p50 0.433   p90 0.696   p99 0.933   (opening half-width 0.75)
+
+--- all episodes, successful or not ---
+gates passed        mean 8.12   max 15
+  distribution      0:21  2:12  3:10  4:1  5:1  6:4  8:2  9:2  11:1  12:2  14:4  15:40
+flight time [s]     mean 7.85   median 9.21   min 0.20   max 18.22
+ended by            survived 40   hit the ground 57   diverged 3
+max speed [m/s]     mean 8.60   max 13.64
+max accel [g]       mean 3.90   max 6.65
+gate error [m]      mean 0.368   max 2.710
+gate margin [m]     min 0.865
+
+--- world model: decoded state vs ground truth [m, m/s] ---
+decode err p_w      whole flight 0.235   first 20 steps 0.392
+decode err v_w      whole flight 0.856   first 20 steps 0.473

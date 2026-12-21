@@ -1,0 +1,31 @@
+
+=== hw_team ===
+protocol            paper
+episodes            100
+success rate        0.0%
+lap 1 [s]           n/a
+laps 2+ [s]         n/a
+max speed [m/s]     n/a
+max accel [g]       n/a
+mean gate error [m] n/a
+min gate margin [m] n/a
+
+--- by thrust-to-weight of the airframe ---
+  TWR 0-3.5    n=30   success 0.0%   gates  2.50   ground deaths before gate 1: 4
+  TWR 3.5-4.5  n=33   success 0.0%   gates  3.45   ground deaths before gate 1: 2
+  TWR 4.5-5.5  n=21   success 0.0%   gates  2.90   ground deaths before gate 1: 1
+  TWR 5.5-7    n=16   success 0.0%   gates  1.94   ground deaths before gate 1: 1
+
+--- all episodes, successful or not ---
+gates passed        mean 2.81   max 11
+  distribution      0:12  1:16  2:27  3:24  4:5  5:1  6:3  7:6  8:3  9:1  10:1  11:1
+flight time [s]     mean 4.66   median 3.86   min 0.17   max 17.61
+ended by            hit a gate 54   hit the ground 46
+max speed [m/s]     mean 5.21   max 8.90
+max accel [g]       mean 2.94   max 4.72
+gate error [m]      mean 0.256   max 0.655
+gate margin [m]     min -0.135
+
+--- world model: decoded state vs ground truth [m, m/s] ---
+decode err p_w      whole flight 0.258   first 20 steps 0.377
+decode err v_w      whole flight 0.698   first 20 steps 0.283

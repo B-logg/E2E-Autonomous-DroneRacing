@@ -1,0 +1,6 @@
+CTBA evaluation: logdir/ctba-team44up-20261118-042813/snapshots/step_000011508496  task ce_team44up  3 lap(s)  200 flights (seed 20000)
+  success (sim and airframe check): 63.0% +- 6.7
+  success in the simulator alone:   63.0%
+  sim failures: {'hit a gate': 71, 'hit the floor': 3}
+  airframe outside the opening at: {'G2': 1, 'G1': 1, 'G3': 1, 'G4': 2}
+  gates passed mean 9.8, top speed p50 5.7 m/s

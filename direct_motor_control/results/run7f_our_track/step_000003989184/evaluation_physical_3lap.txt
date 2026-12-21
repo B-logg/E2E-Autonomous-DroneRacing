@@ -1,0 +1,42 @@
+
+=== hw_team ===
+protocol            physical
+episodes            200
+success rate        38.5%
+lap 1 [s]           4.76
+laps 2+ [s]         5.06
+max speed [m/s]     10.79
+max accel [g]       5.28
+mean gate error [m] 0.248
+min gate margin [m] 0.432
+
+--- by thrust-to-weight of the airframe ---
+  TWR 0-3.5    n=61   success 23.0%   gates  8.97   ground deaths before gate 1: 1
+  TWR 3.5-4.5  n=63   success 47.6%   gates 10.25   ground deaths before gate 1: 1
+  TWR 4.5-5.5  n=46   success 43.5%   gates 10.43   ground deaths before gate 1: 0
+  TWR 5.5-7    n=30   success 43.3%   gates 10.63   ground deaths before gate 1: 0
+sim-only success    69.5%   (no swept-footprint check)
+swept-check fails   92   of which sim-clean 62   by gate {0: 17, 1: 46, 2: 17, 3: 12}
+worst point offset  p50 0.349   p90 0.532   p99 0.752   (opening half-width 0.6)
+
+--- all episodes, successful or not ---
+gates passed        mean 9.96   max 12
+  distribution      0:2  1:2  2:4  3:17  4:10  5:1  6:2  7:6  8:7  10:2  11:8  12:139
+flight time [s]     mean 12.57   median 14.39   min 0.13   max 17.80
+ended by            survived 139   hit a gate 3   hit the ground 49   diverged 2   hit a wall or the ceiling 7
+max speed [m/s]     mean 7.14   max 12.04
+max accel [g]       mean 3.50   max 5.64
+gate error [m]      mean 0.279   max 1.014
+gate margin [m]     min 0.058
+floor penalty       finished 2.54 (n=77)   hit the ground 8.14 (n=49)   other 2.87 (n=74)   (mean per flight)
+
+--- world model: decoded state vs ground truth [m, m/s] ---
+decode err p_w      whole flight 0.205   first 20 steps 0.132
+decode err v_w      whole flight 0.660   first 20 steps 0.198
+
+--- at the gate: true vs decoded CoM, gate frame (y lateral, z vertical) [m] ---
+  gate   n     true mean (y, z)   decoded mean (y, z)   true sd (y, z)   dec-true mean (y, z)   dec-true sd (y, z)
+  G1    512   -0.112 +0.003      -0.056 -0.004         +0.195 +0.199    +0.056 -0.007          +0.148 +0.095
+  G2    509   +0.126 +0.015      +0.082 +0.104         +0.232 +0.241    -0.044 +0.090          +0.119 +0.126
+  G3    501   +0.016 -0.026      -0.021 -0.062         +0.197 +0.199    -0.037 -0.035          +0.109 +0.109
+  G4    470   -0.020 -0.011      +0.027 -0.066         +0.207 +0.215    +0.048 -0.055          +0.159 +0.088

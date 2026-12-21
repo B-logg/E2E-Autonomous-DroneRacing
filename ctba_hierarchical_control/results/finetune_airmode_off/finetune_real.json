@@ -1,0 +1,508 @@
+{
+  "done": [
+    "prefill"
+  ],
+  "evals": {},
+  "c": [],
+  "notes": [
+    "2026-12-05 09:40  reference hierarchy_control/logdir/ctba-real-team44up-20261203-005439/snapshots/step_000002000000: g1 3 laps 45.0%, |da| 0.048, G1 within +-0.15 m 60%",
+    "2026-12-05 09:40  segment prefill: g1 -> 200,000 steps (no updates)",
+    "2026-12-05 10:20  segment g1: -> 700,000 steps",
+    "2026-12-05 13:19  700,000: g1 3 laps 54.0%, |da| 0.047, G1 within +-0.15 m 70%",
+    "2026-12-05 13:19  segment g1: -> 1,200,000 steps",
+    "2026-12-05 16:18  1,200,000: g1 3 laps 48.0%, |da| 0.044, G1 within +-0.15 m 77%",
+    "2026-12-05 16:18  segment g1: -> 1,700,000 steps",
+    "2026-12-05 19:16  1,700,000: g1 3 laps 64.0%, |da| 0.046, G1 within +-0.15 m 68%",
+    "2026-12-05 19:16  segment g1: -> 2,200,000 steps",
+    "2026-12-05 22:16  2,200,000: g1 3 laps 55.0%, |da| 0.050, G1 within +-0.15 m 71%",
+    "2026-12-05 22:16  segment g1: -> 2,700,000 steps",
+    "2026-12-06 01:18  2,700,000: g1 3 laps 54.0%, |da| 0.049, G1 within +-0.15 m 71%",
+    "2026-12-06 01:18  segment g1: -> 3,200,000 steps",
+    "2026-12-06 04:19  3,200,000: g1 3 laps 47.0%, |da| 0.050, G1 within +-0.15 m 65%",
+    "2026-12-06 04:19  segment g1: -> 3,700,000 steps",
+    "2026-12-06 07:23  3,700,000: g1 3 laps 43.0%, |da| 0.047, G1 within +-0.15 m 60%",
+    "2026-12-06 07:23  STOP: at 3,700,000: 47% then 43%, both 15+ points below the best 64% -- the final picks from what was scored",
+    "2026-12-06 08:06  done. winner hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000 (snapshots/best); report: AIROFF_REPORT.md"
+  ],
+  "points": [
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000000700000",
+      "step": 700000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000000700000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.54,
+        "sim_success": 0.54,
+        "causes": {
+          "hit a gate": 41,
+          "survived": 4,
+          "hit the floor": 1
+        },
+        "phys": {
+          "G4": 2,
+          "G2": 1,
+          "G3": 1
+        },
+        "da": [
+          0.06035466521978378,
+          0.0512242853268981,
+          0.0467010641284287,
+          0.030681467782706022
+        ],
+        "da_mean": 0.04724037061445415,
+        "sat": [
+          0.07691464735670273,
+          0.18004452775377422,
+          0.09402857791549021,
+          0.09554016103164904
+        ],
+        "roll_flips_per_s": 3.524257845495718,
+        "g1_up_mean": -0.04500248075760517,
+        "g1_within_015": 0.7010309278350515,
+        "vmax_p50": 5.3080549240112305
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001200000",
+      "step": 1200000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001200000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.48,
+        "sim_success": 0.48,
+        "causes": {
+          "hit a gate": 49,
+          "survived": 2,
+          "hit the floor": 1
+        },
+        "phys": {
+          "G2": 2,
+          "G1": 4
+        },
+        "da": [
+          0.05885229457169771,
+          0.04915841609239578,
+          0.0419545784778893,
+          0.026090537719428538
+        ],
+        "da_mean": 0.04401395671535283,
+        "sat": [
+          0.06970160205470695,
+          0.1765780959965386,
+          0.09911118697979619,
+          0.07688654903928321
+        ],
+        "roll_flips_per_s": 3.6546516494967047,
+        "g1_up_mean": -0.021824812766202947,
+        "g1_within_015": 0.7731958762886598,
+        "vmax_p50": 4.971935987472534
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000",
+      "step": 1700000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.64,
+        "sim_success": 0.64,
+        "causes": {
+          "hit a gate": 30,
+          "wall or ceiling": 2,
+          "survived": 4
+        },
+        "phys": {
+          "G4": 3
+        },
+        "da": [
+          0.06218061063438654,
+          0.047928791977465156,
+          0.04414938151836395,
+          0.02789673913270235
+        ],
+        "da_mean": 0.0455388808157295,
+        "sat": [
+          0.07071488671273796,
+          0.17324021458989616,
+          0.10123157483146107,
+          0.06912921959478094
+        ],
+        "roll_flips_per_s": 3.436415152329372,
+        "g1_up_mean": 0.059994696354379456,
+        "g1_within_015": 0.6836734693877551,
+        "vmax_p50": 5.120534896850586
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000002200000",
+      "step": 2200000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000002200000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.55,
+        "sim_success": 0.55,
+        "causes": {
+          "hit the floor": 4,
+          "hit a gate": 41
+        },
+        "phys": {
+          "G4": 1,
+          "G2": 1,
+          "G1": 1
+        },
+        "da": [
+          0.07025690544396639,
+          0.04922040529549122,
+          0.04751817561686039,
+          0.03178394524380565
+        ],
+        "da_mean": 0.04969485790003091,
+        "sat": [
+          0.11768927927181412,
+          0.17596860203528283,
+          0.1098215412135902,
+          0.08435845913251687
+        ],
+        "roll_flips_per_s": 3.603186374530582,
+        "g1_up_mean": -0.027043591904383834,
+        "g1_within_015": 0.7096774193548387,
+        "vmax_p50": 4.996562719345093
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000002700000",
+      "step": 2700000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000002700000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.54,
+        "sim_success": 0.54,
+        "causes": {
+          "hit a gate": 41,
+          "survived": 3,
+          "hit the floor": 2
+        },
+        "phys": {
+          "G3": 1,
+          "G2": 1,
+          "G1": 1
+        },
+        "da": [
+          0.06910941250622273,
+          0.04769925534725189,
+          0.049120344929397104,
+          0.03130410630255938
+        ],
+        "da_mean": 0.04930827977135778,
+        "sat": [
+          0.10737199286895498,
+          0.17206860691424353,
+          0.101908709519792,
+          0.08407679112679066
+        ],
+        "roll_flips_per_s": 3.4065053755421775,
+        "g1_up_mean": -0.02405591557423274,
+        "g1_within_015": 0.7083333333333334,
+        "vmax_p50": 4.878906011581421
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000003200000",
+      "step": 3200000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000003200000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.47,
+        "sim_success": 0.47,
+        "causes": {
+          "hit the floor": 3,
+          "hit a gate": 43,
+          "survived": 7
+        },
+        "phys": {
+          "G3": 1,
+          "G4": 2,
+          "G2": 1,
+          "G1": 1
+        },
+        "da": [
+          0.07038112003356219,
+          0.05076899781823158,
+          0.04765319485217333,
+          0.032370197884738446
+        ],
+        "da_mean": 0.05029337764717638,
+        "sat": [
+          0.10280089093864998,
+          0.19587362120854773,
+          0.11402576108705546,
+          0.07676840079109817
+        ],
+        "roll_flips_per_s": 3.825986271220969,
+        "g1_up_mean": -0.0075613083420219005,
+        "g1_within_015": 0.6483516483516484,
+        "vmax_p50": 4.888235092163086
+      }
+    },
+    {
+      "snapshot": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000003700000",
+      "step": 3700000,
+      "g1": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000003700000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 100,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.43,
+        "sim_success": 0.43,
+        "causes": {
+          "hit a gate": 53,
+          "hit the floor": 3,
+          "survived": 1
+        },
+        "phys": {
+          "G1": 1,
+          "G3": 2,
+          "G2": 1
+        },
+        "da": [
+          0.058772455267608166,
+          0.051252611167728904,
+          0.04881611090153456,
+          0.030174810271710158
+        ],
+        "da_mean": 0.04725399690214545,
+        "sat": [
+          0.07804115940446561,
+          0.1891305643982289,
+          0.10380195236042207,
+          0.0752366950225848
+        ],
+        "roll_flips_per_s": 3.9656982149668636,
+        "g1_up_mean": 0.04485419674923546,
+        "g1_within_015": 0.6,
+        "vmax_p50": 4.787017345428467
+      }
+    }
+  ],
+  "source": "hierarchy_control/logdir/ctba-team44up-20261118-042813/snapshots/step_000016000000",
+  "ref_eval": {
+    "snapshot": "hierarchy_control/logdir/ctba-real-team44up-20261203-005439/snapshots/step_000002000000",
+    "g1": {
+      "logdir": "hierarchy_control/logdir/ctba-real-team44up-20261203-005439/snapshots/step_000002000000",
+      "stage": "g1",
+      "laps": 3,
+      "episodes": 100,
+      "seed": 20000,
+      "argmax": false,
+      "success": 0.45,
+      "sim_success": 0.45,
+      "causes": {
+        "hit a gate": 52,
+        "hit the floor": 2,
+        "survived": 1
+      },
+      "phys": {
+        "G2": 1,
+        "G1": 2
+      },
+      "da": [
+        0.06661024309694767,
+        0.05445150550454855,
+        0.041588805010542275,
+        0.03017790546640754
+      ],
+      "da_mean": 0.04820711476961151,
+      "sat": [
+        0.15276204534002844,
+        0.21274148658916686,
+        0.11363787040844929,
+        0.09285981797318012
+      ],
+      "roll_flips_per_s": 3.8976874318238477,
+      "g1_up_mean": -0.03403420950237073,
+      "g1_within_015": 0.6,
+      "vmax_p50": 5.087722539901733
+    }
+  },
+  "stopped": "at 3,700,000: 47% then 43%, both 15+ points below the best 64%",
+  "final": {
+    "winner": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000",
+    "winner_step": 1700000,
+    "g1_final": {
+      "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 300,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.5466666666666666,
+        "sim_success": 0.5466666666666666,
+        "causes": {
+          "hit a gate": 105,
+          "wall or ceiling": 4,
+          "survived": 23,
+          "hit the floor": 4
+        },
+        "phys": {
+          "G4": 4,
+          "G3": 1,
+          "G1": 1,
+          "G2": 1
+        },
+        "da": [
+          0.06140273874004682,
+          0.04757728033388654,
+          0.043850356886784236,
+          0.028118534137805302
+        ],
+        "da_mean": 0.045237227524630726,
+        "sat": [
+          0.0799614168009106,
+          0.16996874515120206,
+          0.10276722992294905,
+          0.06857624816568894
+        ],
+        "roll_flips_per_s": 3.4759225826252766,
+        "g1_up_mean": 0.051455696355806636,
+        "g1_within_015": 0.660958904109589,
+        "vmax_p50": 5.140454292297363
+      },
+      "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000002200000": {
+        "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000002200000",
+        "stage": "g1",
+        "laps": 3,
+        "episodes": 300,
+        "seed": 20000,
+        "argmax": false,
+        "success": 0.5233333333333333,
+        "sim_success": 0.5233333333333333,
+        "causes": {
+          "hit the floor": 10,
+          "hit a gate": 127,
+          "survived": 6
+        },
+        "phys": {
+          "G4": 1,
+          "G2": 6,
+          "G3": 3,
+          "G1": 2
+        },
+        "da": [
+          0.06920138431092103,
+          0.04866247447828452,
+          0.0466457470258077,
+          0.03140600574513276
+        ],
+        "da_mean": 0.04897890289003651,
+        "sat": [
+          0.1223062670855979,
+          0.17500364066114885,
+          0.10507472139054337,
+          0.08459988900488256
+        ],
+        "roll_flips_per_s": 3.6223000132998657,
+        "g1_up_mean": -0.022426612236920523,
+        "g1_within_015": 0.643598615916955,
+        "vmax_p50": 4.979427099227905
+      }
+    },
+    "gs_3lap": {
+      "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000",
+      "stage": "gs",
+      "laps": 3,
+      "episodes": 100,
+      "seed": 20000,
+      "argmax": false,
+      "success": 0.32,
+      "sim_success": 0.32,
+      "causes": {
+        "hit a gate": 41,
+        "survived": 26,
+        "wall or ceiling": 1
+      },
+      "phys": {
+        "G2": 1,
+        "G1": 2,
+        "G3": 2
+      },
+      "da": [
+        0.05828480798751116,
+        0.046625028252601626,
+        0.04089118577539921,
+        0.02647839369252324
+      ],
+      "da_mean": 0.04306985392700881,
+      "sat": [
+        0.1125506630128118,
+        0.15991391619069958,
+        0.08104793117472875,
+        0.057594733075430914
+      ],
+      "roll_flips_per_s": 3.309847230172193,
+      "g1_up_mean": 0.06280758129922967,
+      "g1_within_015": 0.6631578947368421,
+      "vmax_p50": 4.964920997619629
+    },
+    "g1_3lap_argmax": {
+      "logdir": "hierarchy_control/logdir/ctba-airoff-team44up-20261205-093109/snapshots/step_000001700000",
+      "stage": "g1",
+      "laps": 3,
+      "episodes": 100,
+      "seed": 20000,
+      "argmax": true,
+      "success": 0.62,
+      "sim_success": 0.62,
+      "causes": {
+        "hit a gate": 36,
+        "survived": 2
+      },
+      "phys": {
+        "G3": 1
+      },
+      "da": [
+        0.07819419998675585,
+        0.060918668881058693,
+        0.05379116989672184,
+        0.03236129332333803
+      ],
+      "da_mean": 0.056316333021968604,
+      "sat": [
+        0.09745504043170282,
+        0.16843791412146525,
+        0.10122866669138586,
+        0.07285879410426359
+      ],
+      "roll_flips_per_s": 4.255490385029209,
+      "g1_up_mean": 0.04473067233056733,
+      "g1_within_015": 0.6363636363636364,
+      "vmax_p50": 5.18448543548584
+    }
+  }
+}

@@ -1,0 +1,24 @@
+
+=== big ===
+episodes            100
+success rate        0.0%
+lap 1 [s]           n/a
+laps 2+ [s]         n/a
+max speed [m/s]     n/a
+max accel [g]       n/a
+mean gate error [m] n/a
+min gate margin [m] n/a
+
+--- all episodes, successful or not ---
+gates passed        mean 0.01   max 1
+  distribution      0:99  1:1
+flight time [s]     mean 0.42   median 0.37   min 0.10   max 1.23
+ended by            hit a gate 2   hit the ground 71   diverged 27
+max speed [m/s]     mean 4.21   max 16.48
+max accel [g]       mean 3.27   max 8.32
+gate error [m]      mean 0.932   max 0.932
+gate margin [m]     min 0.076
+
+--- world model: decoded state vs ground truth [m, m/s] ---
+decode err p_w      whole flight 9.708   first 20 steps 9.688
+decode err v_w      whole flight 3.671   first 20 steps 1.459

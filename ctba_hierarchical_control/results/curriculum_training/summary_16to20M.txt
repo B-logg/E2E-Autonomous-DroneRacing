@@ -1,0 +1,9 @@
+step_000016000000  1lap 91.5%  3lap 79.5%  3lap failures {'hit a gate': 38, 'hit the floor': 3}
+step_000016541472  1lap 88.0%  3lap 72.0%  3lap failures {'hit a gate': 53, 'hit the floor': 3}
+step_000017041008  1lap 91.5%  3lap 80.0%  3lap failures {'hit a gate': 38, 'hit the floor': 2}
+step_000017545104  1lap 92.0%  3lap 80.5%  3lap failures {'hit a gate': 37, 'hit the floor': 2}
+step_000018047744  1lap 88.5%  3lap 77.0%  3lap failures {'hit a gate': 40, 'hit the floor': 6}
+step_000018543376  1lap 85.5%  3lap 76.0%  3lap failures {'hit a gate': 42, 'hit the floor': 6}
+step_000019044832  1lap 82.0%  3lap 67.5%  3lap failures {'hit a gate': 56, 'hit the floor': 9}
+step_000019540256  1lap 83.5%  3lap 66.5%  3lap failures {'hit a gate': 56, 'hit the floor': 10, 'wall or ceiling': 1}
+step_000020000000  1lap -  3lap -  3lap failures -

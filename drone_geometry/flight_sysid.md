@@ -2,8 +2,8 @@
 
 수동 비행 Blackbox 로그(2026-11-15 비행)로 구한 실기체 값입니다. 형상과 질량은 [hardware_spec.md](hardware_spec.md)에 있습니다.
 
-- 원본 로그: `hierarchy_control/manual_flight_logs/LOGS/LOG0000{1..9}.BFL.csv`
-- 계산 스크립트와 결과 JSON: `hierarchy_control/sysid/` (`python3 fit_*.py`로 다시 계산할 수 있습니다)
+- 원본 로그: `local_only/flight_recordings/manual_flight_logs/LOGS/LOG0000{1..9}.BFL.csv`
+- 계산 스크립트와 결과 JSON: `ctba_hierarchical_control/system_identification/` (`python3 fit_*.py`로 다시 계산할 수 있습니다)
 
 ## 로그 구성
 
@@ -93,7 +93,7 @@ FC 가속도의 z축 비추력(g)을 다음 모델로 맞췄습니다.
 - **한계 2:** 이 응답은 Angle 모드(feedforward 포함, 로그 설정 그대로)에서 식별했습니다. 배포도 같은 Angle 모드·같은 설정이므로 추가 확인 비행은 필요 없습니다. Acro 모드로 바꾸면 다시 식별해야 합니다.
 - **한계 3:** 비행 중 측정된 최대 각가속도는 roll 47, pitch 44, yaw 33 rad/s²로, 부드러운 비행이라 하한값일 뿐입니다. 기체의 실제 한계는 측정되지 않았습니다.
 
-## FC 자세 추정기와 Angle 루프 (LOG3–7, `sysid/fc_attitude.py`, `sysid/fit_angle_chain.py`)
+## FC 자세 추정기와 Angle 루프 (LOG3–7, `system_identification/fc_attitude.py`, `system_identification/fit_angle_chain.py`)
 
 Betaflight 4.4는 자세 추정값을 로그에 남기지 않습니다. CSV의 `heading[]`은 Blackbox Explorer가 자체 계산한 값이라 FC 값이 아닙니다(실제로 Angle 루프 관계가 성립하지 않습니다). 그래서 Betaflight의 추정기(imu.c, Mahony)를 로그의 자이로·가속도로 다시 돌렸습니다. 검증은 Angle 모드의 PID setpoint가 `setpoint = 게인 × (한계각 × 스틱 − FC 자세)`(pid.c pidLevel)를 샘플 단위로 만족하는지로 했습니다.
 
@@ -166,7 +166,7 @@ Betaflight 4.4는 자세 추정값을 로그에 남기지 않습니다. CSV의 `
 | 펀치 중 최저 전압 | 18.5 V (LOG7, 약 3.1 V/셀) |
 | LOG3–7 사용량 | 1109 mAh / 1800 mAh, 비행 약 5.5분 |
 
-## 시뮬레이션에 넣는 값 (hierarchy_control/ctba)
+## 시뮬레이션에 넣는 값 (ctba_hierarchical_control/ctba)
 
 | 항목 | 명목값 | 학습 랜덤화 | 근거 |
 |---|---|---|---|
